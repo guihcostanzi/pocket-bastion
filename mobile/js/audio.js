@@ -92,6 +92,8 @@ const Sfx = (() => {
     upgrade: { gap: 120, f: () => { arp([67, 72, 79], 0.06, { t: 0.12, v: 0.12 }); tone({ type: 'sine', f: mf(91), t: 0.3, v: 0.12, dl: 0.18 }); } },
     dig: { gap: 300, f: () => { for (let i = 0; i < 3; i++) { noise({ f: 900, f2: 150, t: 0.12, v: 0.4, dl: i * 0.13 }); tone({ type: 'sine', f: 110, f2: 60, t: 0.1, v: 0.3, dl: i * 0.13 }); } arp([72, 79], 0.08, { t: 0.15, v: 0.1, dl: 0.42 }); } },
     buy: { gap: 150, f: () => { tone({ f: 988, t: 0.06, v: 0.11 }); tone({ f: 1319, t: 0.1, v: 0.11, dl: 0.055 }); arp([84, 88, 91], 0.06, { type: 'triangle', t: 0.2, v: 0.16, dl: 0.13 }); } },
+    locked: { gap: 300, f: () => { tone({ type: 'triangle', f: 330, f2: 300, t: 0.08, v: 0.3 }); noise({ ft: 'bandpass', f: 2200, t: 0.07, v: 0.3, q: 2 }); tone({ type: 'triangle', f: 250, f2: 220, t: 0.1, v: 0.28, dl: 0.11 }); noise({ ft: 'bandpass', f: 1800, t: 0.08, v: 0.25, q: 2, dl: 0.11 }); tone({ f: 160, f2: 120, t: 0.14, v: 0.12, dl: 0.2 }); } },
+    gate: { gap: 500, f: () => { for (let i = 0; i < 9; i++) noise({ ft: 'bandpass', f: 1500 + (i % 3) * 400, t: 0.05, v: 0.2, q: 3, dl: i * 0.07 }); tone({ type: 'sine', f: 90, f2: 140, t: 0.7, v: 0.25 }); tone({ type: 'triangle', f: 520, t: 0.15, v: 0.12, dl: 0.66 }); } },
     equip: { gap: 80, f: () => { noise({ ft: 'bandpass', f: 1400, f2: 2600, t: 0.1, v: 0.25, q: 1.2 }); tone({ type: 'triangle', f: 660, f2: 990, t: 0.08, v: 0.18, dl: 0.04 }); } }
   };
   // o: { v: volume 0..1, p: multiplicador de tom, dl: atraso em segundos }

@@ -53,7 +53,8 @@ for (let id = 1; id <= 100; id++) {
   FLOORS.push({ id, bi, biome: B.id, n: B.n, isBoss, boss: isBoss ? B.boss : 'Guardião', pow, rates, tier, gold: Math.max(2, Math.round(5 * Math.pow(pow / 100, 0.85))),
     rooms: Math.min(7, 3 + Math.floor(id / 25) + (isBoss ? 1 : 0)), foes: B.foes });
 }
-FLOORS.forEach(f => { f.hp = f.pow / 100; f.dmg = Math.pow(f.pow / 100, 0.9) * 1.1; f.mats = Object.keys(MATS).filter(k => MATS[k].f === f.tier); });
+// vida e dano crescem junto com o poder recomendado: com poder igual ao recomendado a luta é justa
+FLOORS.forEach(f => { f.hp = f.pow / 62; f.dmg = f.pow / 50 * (f.id < 4 ? 0.7 + f.id * 0.1 : 1); f.mats = Object.keys(MATS).filter(k => MATS[k].f === f.tier); });
 const tierFloor = tier => TIER_AT[Math.max(0, Math.min(4, tier - 1))];
 
 const WEAPONS = {

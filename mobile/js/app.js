@@ -627,6 +627,7 @@
   }
   let lastFloor = 1;
   const TORCH_MAX = 5, TORCH_MS = 24 * 60e3; // 5 tochas, enche em 2h
+  if (G.torchReset !== 1) { G.torchReset = 1; G.tickets = TORCH_MAX; G.ticketAt = Date.now(); save(); } // recarga única pedida no teste
   const rarCanvas = rates => { const c = document.createElement('canvas'), n = 20; c.width = n * 3 + 1; c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#0b0807'; x.fillRect(0, 0, c.width, 4);
     const cells = rates.map(v => v > 0 ? Math.max(1, Math.round(v / 100 * n)) : 0); let sum = cells.reduce((a, b) => a + b, 0); while (sum > n) { const i = cells.indexOf(Math.max(...cells)); cells[i]--; sum--; } while (sum < n) { const i = cells.indexOf(Math.max(...cells)); cells[i]++; sum++; }
     let k = 0; cells.forEach((m, r) => { const col = RINFO[RARS[r]].c; for (let q = 0; q < m; q++, k++) { x.fillStyle = col; x.fillRect(1 + k * 3, 1, 2, 2); x.fillStyle = '#ffffff55'; x.fillRect(1 + k * 3, 1, 2, 1); } }); return c; };

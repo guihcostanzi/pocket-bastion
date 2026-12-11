@@ -26,7 +26,7 @@ const Dungeon = (() => {
   let enemies = [], phase = 'idle', phaseT = 0, shake = 0, hitstop = 0, banner = null, fade = 0;
   let st = null, heroSpr = null, mercSpr = null, chest = null, mini = null, fount = null, skillWave = null, rain = null, runGold = 0;
   let lights = [], floating = [], obst = [], props = [], zones = [], torches = [], candles = [], doorX = 120, home = { x: 112, y: 300 };
-  let run = null, room = null, traps = [], trapT = 0;
+  let run = null, room = null, traps = [], trapT = 0, doorLift = 0, lockFx = 0, lockCd = 0, hvx = 0, hvy = 0, lhx = 0, lhy = 0;
   const edgeL = [], edgeR = [];
   const hero = { x: 112, y: 300, hp: 1, max: 1, cd: 0, swing: 0, sw: 1, a0: 0, a1: 0, aim: -1.2, wang: -1.1, face: 1, walk: 0, flash: 0, shield: 0, alt: 0, bowT: 0, dir: -Math.PI / 2, dashT: 0, dashCd: 0, vx: 0, vy: 0, burn: 0, inv: 0, slow: 0 };
   const merc = { x: 146, y: 330, cd: 30, triple: 0, dmg: 10, M: MERCS.archer };
@@ -435,6 +435,7 @@ const Dungeon = (() => {
     y = clamp(y, FLOOR + 14, VH - 70); const e = mk(type, x, y, k); solve(e, 6); enemies.push(e); return e;
   }
   const pick = () => F.foes[Math.floor(Math.random() * F.foes.length)];
+  const aggr = v => v * Math.max(0.72, 1 - F.id * 0.004);
   function waveSize() { return clamp(3 + Math.floor(F.id / 12) + Math.floor(Math.random() * 2), 3, 7); }
   function spawnWave(near) { const n = waveSize(); for (let i = 0; i < n; i++) spawnAt(pick(), 1, near); }
   const alive = () => enemies.filter(e => !e.dead && e.rise >= e.T.rise);
@@ -446,8 +447,8 @@ const Dungeon = (() => {
   function hit(e, v, crit, kb = 0) {
     if (!e || e.dead || e.alpha < 0.5) return;
     if (run && run.bless) v = Math.round(v * 1.2);
-    e.hp -= v; e.flash = 4; e.sq = 5; Sfx.play(crit ? 'crit' : 'hit'); if (crit) Sfx.buzz(12); if (kb && !e.T.boss) e.kb = Math.max(e.kb, e.T.big ? kb * 0.4 : kb);
-    if (e.wind > 0 && (crit || kb >= 4) && !e.T.big) { e.wind = 0; e.cd = 50; }
+    e.hp -= v; e.flash = 4; e.sq = 5; Sfx.play(crit ? 'crit' : 'hit'); if (crit) Sfx.buzz(12); if (kb && !e.T.boss) e.kb = Math.max(e.kb, kb * (e.T.big ? 0.35 : 0.7) * (e.wind > 0 ? 0.45 : 1));
+    if (e.wind > 0 && !e.T.big && ((crit && Math.random() < 0.55) || kb >= 7)) { e.wind = 0; e.cd = 34; }
     dmgText(e.x + (Math.random() - 0.5) * 8, e.y - e.oy * 2 - 4, v, crit);
     if (crit) { shake = Math.max(shake, 2.5); hitstop = Math.max(hitstop, 2); }
     if (e.T.boss || e.guard) { App.ui.dungeonBoss(true, Math.max(0, e.hp / e.max), e.name); if (e.T.boss && !e.enraged && e.hp < e.max / 2) { e.enraged = true; say('FÚRIA!', '#ff6b5a'); shake = 6; Sfx.play('roar'); Sfx.buzz(90); } }
@@ -736,6 +737,33 @@ const Dungeon = (() => {
       }
     }
   }
+
+  // ---------- grade da porta: fechada enquanto houver monstros ----------
+  function drawGate(ctx) {
+    const top = 72 + OY, lift = doorLift * (FLOOR - top + 16), sh = lockFx > 0 ? Math.round(Math.sin(lockFx * 1.7) * Math.min(2, lockFx / 8)) : 0;
+    if (lift >= FLOOR - top + 15) return;
+    const bot = FLOOR - lift, P = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+    for (let bx = -15; bx <= 13; bx += 5) {
+      const x = doorX + bx + sh, edge = Math.abs(bx + 1) / 18, ty = Math.round(top - 14 * Math.sqrt(Math.max(0, 1 - edge * edge))) + 1;
+      if (bot - ty < 2) continue;
+      P(x - 1, ty, 4, bot - ty, '#0b0810'); P(x, ty, 2, bot - ty, '#5c5468'); P(x, ty, 1, bot - ty, '#8a8296');
+      P(x - 1, bot, 4, 1, '#0b0810'); P(x, bot, 2, 2, '#8a8296'); P(x, bot + 2, 2, 1, '#5c5468'); // ponta
+    }
+    for (const cy of [top - 4, top + 12, top + 28]) { const y = cy - lift; if (y > bot - 3 || y < top - 12) continue; P(doorX - 17 + sh, y, 35, 3, '#0b0810'); P(doorX - 16 + sh, y, 33, 1, '#7a7088'); P(doorX - 16 + sh, y + 1, 33, 1, '#433c4c'); for (let bx = -15; bx <= 13; bx += 5) P(doorX + bx + sh, y, 2, 2, '#a8a0b4'); }
+    if (lockFx > 0) { // cadeado
+      const k = lockFx / 46, bob = Math.round(Math.sin((46 - lockFx) * 0.5) * 3 * k), x = doorX - 6 + sh, y = FLOOR - 15 - bob;
+      P(x + 2, y - 6, 9, 8, '#0b0810'); P(x + 3, y - 5, 7, 6, '#9aa3b8'); P(x + 5, y - 3, 3, 4, '#0b0810');
+      P(x, y, 13, 11, '#0b0810'); P(x + 1, y + 1, 11, 9, '#f6cf4a'); P(x + 1, y + 1, 11, 1, '#fffbe0'); P(x + 1, y + 8, 11, 2, '#a86d14');
+      P(x + 5, y + 3, 3, 3, '#3a2410'); P(x + 6, y + 6, 1, 2, '#3a2410');
+    }
+  }
+  function bumpDoor() {
+    if (lockCd > 0 || Math.abs(hero.x - doorX) > 22 || hero.y > FLOOR + 30) return;
+    lockCd = 70; lockFx = 46; shake = Math.max(shake, 1.5); hero.vy += 1.6;
+    const n = enemies.filter(e => !e.dead).length;
+    texts.push({ x: doorX, y: 72 + OY - 18, v: n > 0 ? `TRANCADA · ${n} ${n === 1 ? 'MONSTRO' : 'MONSTROS'}` : 'TRANCADA', t: 0, col: '#ff6b5a', vx: 0 });
+    Sfx.play('locked'); Sfx.buzz([30, 40, 30]);
+  }
   const ROOM_NAME = { fight: 'Sala', ambush: 'Emboscada!', elite: 'Elite', treasure: 'Tesouro', shrine: 'Santuário', boss: '', guard: 'Guardião' };
   function enterRoom(i, first) {
     run.idx = i; const type = run.rooms[i]; seed = run.seeds[i]; curType = type; build();
@@ -750,7 +778,7 @@ const Dungeon = (() => {
     else if (type === 'boss') { const b = mk('boss', W / 2, FLOOR + 96, BOSS_KIT[biome].hp); b.name = F.boss; b.pi = 0; b.patCd = 120; enemies.push(b); shake = 5; App.ui.dungeonBoss(true, 1, F.boss); }
     else if (type === 'treasure') { const q = openSpot(0.42); mini = { x: q[0], y: q[1], open: false, t: 0 }; if (Math.random() < 0.5) for (let k = 0; k < 2; k++) spawnAt(pick()); }
     else if (type === 'shrine') { const q = openSpot(0.45); fount = { x: q[0], y: q[1], used: false }; obst.push({ x: fount.x, y: fount.y, r: 10 }); }
-    placeTraps(type); Sfx.music(type === 'boss' ? 'boss' : 'dungeon'); if (type === 'boss') { Sfx.play('roar', { dl: 0.4 }); Sfx.buzz(80); }
+    placeTraps(type); doorLift = 0; lockFx = 0; lockCd = 0; lhx = hero.x; lhy = hero.y; hvx = hvy = 0; Sfx.music(type === 'boss' ? 'boss' : 'dungeon'); if (type === 'boss') { Sfx.play('roar', { dl: 0.4 }); Sfx.buzz(80); }
     say(type === 'boss' ? F.boss : ROOM_NAME[type] + (type === 'fight' ? ` ${i + 1}/${run.rooms.length}` : ''), type === 'boss' ? BOSSART[biome].col : type === 'ambush' ? '#ff6b5a' : '#ffe98f', type === 'boss');
     App.ui.dungeonRoom(i, run.rooms, F);
   }
@@ -798,8 +826,9 @@ const Dungeon = (() => {
     if (phase === 'fight') {
       if (!room.trig) { room.t++; if (hero.y < VH * 0.6 || room.t > 240) { room.trig = true; room.t = 0; spawnWave({ x: hero.x, y: hero.y }); spawnWave({ x: hero.x, y: hero.y - 40 }); enemies.length = Math.min(enemies.length, 7); shake = 4; } }
       else if (!enemies.some(e => !e.dead)) roomClear();
+      if (phase === 'fight') bumpDoor();
     } else if (phase === 'door') {
-      phaseT++;
+      phaseT++; if (doorLift === 0) Sfx.play('gate'); doorLift = Math.min(1, doorLift + 1 / 36);
       if (Math.abs(hero.x - doorX) < 16 && hero.y < FLOOR + 26) { phase = 'trans'; phaseT = 0; Sfx.play('door'); }
     } else if (phase === 'loot') {
       phaseT++;
@@ -840,6 +869,9 @@ const Dungeon = (() => {
     const mt = nearest(merc.x, merc.y, 170);
     if (--merc.cd <= 0 && mt && phase === 'fight') { merc.cd = merc.triple ? merc.M.cd / 2 : merc.M.cd; const n = merc.triple ? 3 : 1; for (let k = 0; k < n; k++) projs.push({ k: 'arrow', x: merc.x + (k - 1) * 3, y: merc.y - 16, tx: mt, sp: 3.8 + k * 0.3, v: merc.dmg, c: false, m: 1, life: 90 }); }
     // inimigos
+    hvx = hvx * 0.8 + (hero.x - lhx) * 0.2; hvy = hvy * 0.8 + (hero.y - lhy) * 0.2; lhx = hero.x; lhy = hero.y;
+    const lead = f => [hero.x + clamp(hvx * f, -40, 40), hero.y + clamp(hvy * f, -40, 40)];
+    let slotN = 0; const melee = enemies.filter(o => !o.dead && !o.T.ranged && !o.T.boss && o.rise >= o.T.rise);
     for (const e of enemies) {
       if (e.dead) continue;
       if (e.rise < e.T.rise) { e.rise++; if (e.rise % 4 === 0 && !e.T.fly) parts.emit({ x: e.x + (Math.random() - 0.5) * (e.T.big ? 30 : 12), y: e.y, vx: (Math.random() - 0.5), vy: -Math.random() * 1.2, g: 0.08, life: 18, col: e.T.boss ? BOSSART[biome].col : '#6c6252' }); if (e.T.boss && e.rise % 10 === 0) shake = Math.max(shake, 2); continue; }
@@ -851,19 +883,23 @@ const Dungeon = (() => {
       if (e.T.boss) { if (e.pat) runPattern(e); else { if (--e.patCd <= 0) startPattern(e); else if (d > 30 && BOSS_KIT[biome].sp) { e.x += dx / d * BOSS_KIT[biome].sp; e.y += dy / d * BOSS_KIT[biome].sp; } else if (d <= 34 && --e.cd <= 0) { e.cd = 80; e.wind = e.T.wind; e.atkA = Math.atan2(dy, dx); } } }
       if (e.leapT > 0) { e.leapT--; e.x += e.lvx; e.y += e.lvy; if (e.leapT === 0) { shake = Math.max(shake, 2); for (let k = 0; k < 6; k++) parts.emit({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 2, vy: -Math.random(), life: 14, col: '#6c6252' }); if (Math.hypot(hero.x - e.x, hero.y - e.y) < 14) damageHero(e.dmg, e); e.cd = 70; } }
       else if (e.wind > 0) {
+        if (!e.T.ranged && !e.T.leap && !e.T.boss && e.wind > e.T.wind * 0.4) { const ta = Math.atan2(hero.y - 6 - e.y, hero.x - e.x), df = Math.atan2(Math.sin(ta - e.atkA), Math.cos(ta - e.atkA)); e.atkA += clamp(df, -0.12, 0.12); }
         if (--e.wind === 0) {
           const a = e.atkA;
-          if (e.T.ranged && !e.T.cast) shoot(e.x, e.y - 14, a, 2.6, e.dmg, 'arrow');
+          if (e.T.ranged && !e.T.cast) { const t0 = Math.hypot(hero.x - e.x, hero.y - e.y) / 2.6, [px, py] = lead(t0 * 0.8), aa = Math.atan2(py - 12 - (e.y - 14), px - e.x); shoot(e.x, e.y - 14, aa, 2.6, e.dmg, 'arrow'); if (F.id >= 15 && Math.random() < 0.35) { shoot(e.x, e.y - 14, aa - 0.22, 2.6, e.dmg, 'arrow'); shoot(e.x, e.y - 14, aa + 0.22, 2.6, e.dmg, 'arrow'); } }
           else if (e.T.cast) shoot(e.x, e.y - 18, a, 1.05, e.dmg, 'orb', { home: 0.035, life: 220 });
           else if (e.T.leap) { e.leapT = 14; e.lvx = (e.tx - e.x) / 14; e.lvy = (e.ty - e.y) / 14; }
           else if (e.T.slam) { fx.push({ k: 'ring', x: e.x, y: e.y, t: 0, r: e.T.slam + 6, col: '#ffc043' }); shake = Math.max(shake, 4); if (Math.hypot((hero.x - e.x) / e.T.slam, (hero.y - e.y) / (e.T.slam * 0.5)) < 1) damageHero(e.dmg, e); }
-          else { fx.push({ k: 'claw', x: e.x + Math.cos(a) * (9 + e.rad), y: e.y - 6 + Math.sin(a) * 7, a, t: 0 }); const hx = hero.x - e.x, hy = hero.y - 6 - e.y; if (Math.hypot(hx, hy) < e.T.reach + 6 && angD(Math.atan2(hy, hx), a) < 1.1) damageHero(e.dmg, e); }
+          else { const ld = Math.min(8, Math.max(0, Math.hypot(hero.x - e.x, hero.y - 6 - e.y) - e.T.reach * 0.6)); e.x += Math.cos(a) * ld; e.y += Math.sin(a) * ld * 0.8; fx.push({ k: 'claw', x: e.x + Math.cos(a) * (9 + e.rad), y: e.y - 6 + Math.sin(a) * 7, a, t: 0 }); const hx = hero.x - e.x, hy = hero.y - 6 - e.y; if (Math.hypot(hx, hy) < e.T.reach + 9 && angD(Math.atan2(hy, hx), a) < 1.25) damageHero(e.dmg, e); }
         }
       } else if (!e.T.boss) {
-        const want = e.T.ranged || (e.T.leap ? 50 : e.T.reach);
-        if (e.T.ranged) { const sp = e.T.sp * (d < want - 20 ? -1 : d > want + 10 ? 1 : 0); e.x += dx / d * sp + Math.sin(tick / 40 + e.ph) * 0.2; e.y += dy / d * sp + (e.T.fly ? Math.sin(tick / 8 + e.ph) * 0.4 : 0); if (d < want + 40 && --e.cd <= 0) { e.cd = 110 + Math.random() * 60; e.wind = e.T.wind; e.atkA = Math.atan2(hero.y - 12 - (e.y - 14), hero.x - e.x); } }
-        else if (d > want) { let sp = e.T.sp; if (e.type === 'slime') sp *= (tick + e.ph * 10) % 24 < 12 ? 1.8 : 0.2; e.x += dx / d * sp; e.y += dy / d * sp + (e.T.fly ? Math.sin(tick / 8 + e.ph) * 0.5 : 0); }
-        else if (--e.cd <= 0) { e.cd = 60 + Math.random() * 30; e.wind = e.T.wind; e.atkA = Math.atan2(dy, dx); e.tx = hero.x; e.ty = hero.y; }
+        const want = e.T.ranged || (e.T.leap ? 50 : e.T.reach); if (!e.T.ranged && e.cd > 0) e.cd--;
+        if (e.T.ranged) { const sp = e.T.sp * (d < want - 20 ? -1 : d > want + 10 ? 1 : 0); e.x += dx / d * sp + Math.sin(tick / 40 + e.ph) * 0.2; e.y += dy / d * sp + (e.T.fly ? Math.sin(tick / 8 + e.ph) * 0.4 : 0); if (d < want + 40 && --e.cd <= 0) { e.cd = aggr(92 + Math.random() * 50); e.wind = e.T.wind; e.atkA = Math.atan2(hero.y - 12 - (e.y - 14), hero.x - e.x); } }
+        else if (d > want) { let sp = e.T.sp * (1 + Math.min(0.35, F.id * 0.004)); if (e.type === 'slime') sp *= (tick + e.ph * 10) % 24 < 12 ? 1.8 : 0.2;
+          let tx = dx, ty = dy; const mi = melee.indexOf(e);
+          if (mi >= 0 && melee.length > 1 && d < 90 && d > want + 4) { const ang = (mi / melee.length) * Math.PI * 2 + tick * 0.004, r = want * 0.9; tx = hero.x + Math.cos(ang) * r - e.x; ty = hero.y - 6 + Math.sin(ang) * r * 0.7 - e.y; }
+          const td = Math.hypot(tx, ty) || 1; e.x += tx / td * sp; e.y += ty / td * sp + (e.T.fly ? Math.sin(tick / 8 + e.ph) * 0.5 : 0); }
+        else if (e.cd <= 0) { e.cd = aggr(48 + Math.random() * 26); e.wind = e.T.wind; e.atkA = Math.atan2(dy, dx); [e.tx, e.ty] = e.T.leap ? lead(14 + e.T.wind) : [hero.x, hero.y]; }
       }
       for (const o of enemies) if (o !== e && !o.dead) { const ox = e.x - o.x, oy = e.y - o.y, od = Math.hypot(ox, oy) || 1, m = e.rad + o.rad; if (od < m) { e.x += ox / od * 0.4; e.y += oy / od * 0.3; } }
       e.y = clamp(e.y, FLOOR + 10, VH - 66); if (!e.T.fly) solve(e, e.rad); else e.x = clamp(e.x, 24, 216);
@@ -896,7 +932,7 @@ const Dungeon = (() => {
       if (p.life <= 0 || p.x < 6 || p.x > 234 || p.y < FLOOR - 16 || p.y > VH - 50 || (p.kind === 'arrow' && obst.some(o => !o.pit && Math.hypot(o.x - p.x, (o.y - 10 - p.y) * 1.4) < o.r + 1))) { eprojs.splice(i, 1); }
     }
     for (let i = zones.length - 1; i >= 0; i--) { const z = zones[i]; z.t++; if (--z.life <= 0) zones.splice(i, 1); else if (z.kind === 'poison' && tick % 9 === 0) parts.emit({ x: z.x + (Math.random() - 0.5) * z.rx * 1.6, y: z.y + (Math.random() - 0.5) * z.ry, vy: -0.4, life: 30, col: '#c6ff6a', fade: true }); }
-    updTraps();
+    updTraps(); if (lockFx > 0) lockFx--; if (lockCd > 0) lockCd--;
     if (skillWave) { skillWave.y -= 4; for (const e of alive()) if (!skillWave.hit.has(e) && Math.abs(ecy(e) - skillWave.y) < 8 + e.rad) { skillWave.hit.add(e); const [v] = roll(2.4); hit(e, v, true, 6); } if (skillWave.y < FLOOR - 20) skillWave = null; }
     if (rain) { rain.t++; if (rain.t % 4 === 0 && rain.n < 12) { rain.n++; const al = alive(); const t = al[Math.floor(Math.random() * al.length)]; const x = t ? t.x + (Math.random() - 0.5) * 10 : 40 + Math.random() * 160, y = t ? t.y : 200; parts.emit({ x, y: y - 60, vy: 6, life: 10, col: '#e6dcef', fade: false, sz: 1, arrow: true }); later(9, () => { if (t && !t.dead) { const [v] = roll(0.9); hit(t, v, false, 1); } }); } if (rain.n >= 12) rain = null; }
   }
@@ -923,7 +959,7 @@ const Dungeon = (() => {
       const k = Math.min(1, z.t / 30), col = z.kind === 'fire' ? ['#ffc043', '#ff8a3d', '#d4540c'] : z.kind === 'poison' ? ['#c6ff6a', '#7bd04a', '#2f6a1a'] : ['#efffff', '#a8f5f5', '#55d8e3'];
       for (let j = -z.ry; j <= z.ry; j++) for (let i = -z.rx; i <= z.rx; i++) { const d = (i * i) / (z.rx * z.rx) + (j * j) / (z.ry * z.ry); if (d > 1) continue; if (z.t < 30) { if (d > 0.85 && (i + j + tick) % 3 === 0) { ctx.fillStyle = col[0]; ctx.fillRect(Math.round(z.x + i), Math.round(z.y + j), 1, 1); } continue; } if (hash(i, j + (tick >> 3), 3) > 0.55 * k + (z.life < 60 ? 0.4 : 0)) continue; ctx.fillStyle = col[d > 0.7 ? 2 : d > 0.3 ? 1 : 0]; ctx.fillRect(Math.round(z.x + i), Math.round(z.y + j), 1, 1); }
     });
-    drawTrapFloor(ctx);
+    drawTrapFloor(ctx); drawGate(ctx);
     candles.forEach(([x, y]) => { ctx.fillStyle = biome === 'ice' ? '#a8f5f5' : '#e6e0cc'; ctx.fillRect(Math.round(x), Math.round(y) - 4, 2, 5); ctx.fillStyle = '#9a907a'; ctx.fillRect(Math.round(x) + 1, Math.round(y) - 4, 1, 5); });
     floating.forEach(f => { const y = f.y + Math.sin(tick / 30 + f.ph) * 3; shadowCtx(ctx, f.x, f.y + 14, f.r, 1.5, 0.35); for (let j = -f.r; j <= f.r * 0.6; j++) for (let i = -f.r; i <= f.r; i++) { if (i * i + j * j * 1.6 > f.r * f.r) continue; const c = rc(f.ramp, 0.65 - j / f.r * 0.3 - i / f.r * 0.15, i, j); ctx.fillStyle = `rgb(${c})`; ctx.fillRect(Math.round(f.x + i), Math.round(y + j), 1, 1); } });
     if (canAct() && st) { const a = hero.dir; ctx.fillStyle = 'rgba(255,233,143,.55)'; for (let k = 0; k < 3; k++) ctx.fillRect(Math.round(hero.x + Math.cos(a) * (11 + k * 2)), Math.round(hero.y + Math.sin(a) * (5 + k)), 1, 1); }
@@ -971,6 +1007,7 @@ const Dungeon = (() => {
     enemies.forEach(e => { if (e.dead) return; if (e.T.boss) { const A = BOSSART[biome]; LA(e.x, e.y - A.h * 0.6, 70, hex(A.col).map(v => v / 255), 0.9); } else if (e.T.big) LA(e.x, e.y - 20, 40, LC.green, 0.4); if (e.type === 'slime' || e.type === 'wisp') LA(e.x, e.y - 8, 22, [0.5, 1, 0.4], 0.35); });
     zones.forEach(z => { if (z.kind === 'fire') LA(z.x, z.y, z.rx * 2.5, LC.fire, 0.8); else if (z.kind === 'poison') LA(z.x, z.y, z.rx * 2.2, LC.green, 0.5); else if (z.kind === 'ice') LA(z.x, z.y, z.rx * 2, LC.cyan, 0.5); });
     eprojs.forEach(p => LA(p.x, p.y, 18, hex(p.col).map(v => v / 255), 0.7));
+    if (lockFx > 0) LA(doorX, FLOOR - 10, 40, [1, 0.35, 0.3], 0.9 * lockFx / 46);
     traps.forEach(t => { if (t.k === 'saw' && t.px !== undefined) LA(t.px, t.y - 6, 34, [0.9, 0.95, 1], 0.55); if (t.k === 'fire') { const [ph] = trapState(t), c = biome === 'fungus' ? LC.green : biome === 'void' ? LC.violet : LC.fire; if (ph === 2) LA(t.x, t.y - 12, 70, c, 1.2); else if (ph === 1) LA(t.x, t.y - 2, 30, c, 0.6); } else if (t.k === 'dart' && trapState(t)[0] === 1) LA(t.x, t.y - 12, 18, [1, 0.35, 0.3], 0.6); else if (t.k === 'saw' && t.px !== undefined) LA(t.px, t.y - 4, 22, LC.warm, 0.35); });
     if (skillWave) LA(skillWave.x, skillWave.y, 110, LC.gold, 1.4);
     fx.forEach(f => { if (f.k === 'bolt' && f.t < 10) LA(f.x, f.y, 90, LC.cyan, 1.6 * (1 - f.t / 10)); if (f.k === 'quake' && f.t < 14) LA(f.x, f.y, 120, LC.fire, 1.2 * (1 - f.t / 14)); });
