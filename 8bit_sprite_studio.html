@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pocket Bastion — Estúdio Pixel Art 16-Bit Top-Down 3/4</title>
+  <style>
+    :root {
+      --bg: #0c0e16;
+      --panel: #151824;
+      --panel-alt: #1c2030;
+      --border: #2b324a;
+      --text: #eef1ff;
+      --muted: #9aa4c8;
+      --accent: #f6c445;
+      --accent-2: #5eead4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      border-bottom: 2px solid var(--border);
+      background: var(--panel);
+      padding: 14px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 17px;
+      color: var(--accent);
+      letter-spacing: 0.4px;
+    }
+    header p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .actions-top { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 2px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 4px;
+      transition: border-color 0.12s ease, transform 0.08s ease;
+    }
+    button:hover { border-color: var(--accent-2); }
+    button:active { transform: translateY(1px); }
+    button.primary { background: var(--accent); color: #141013; border-color: #fff2b2; }
+    button.active { background: #293354; border-color: var(--accent); color: var(--accent); }
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 22px 36px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+    @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      padding: 15px;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-2);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .stage-wrap {
+      background: #0a0b10;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      padding: 10px;
+    }
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .controls-grid { display: grid; gap: 12px; }
+    .control-block label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 4px;
+      border: 2px solid #2e344e;
+      padding: 0;
+    }
+    .swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+      gap: 10px;
+    }
+    .gallery-item {
+      background: var(--panel-alt);
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      padding: 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .gallery-item canvas {
+      background: #0d1018;
+      border: 1px solid #2c334a;
+      border-radius: 3px;
+    }
+    .gallery-name { font-size: 11px; font-weight: 700; }
+    .gallery-sub { font-size: 10px; color: var(--muted); }
+    .sheet-preview { grid-column: 1 / -1; }
+    .sheet-box {
+      background: repeating-conic-gradient(#1b1f2e 0% 25%, #141722 0% 50%) 50% / 16px 16px;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      padding: 12px;
+      overflow-x: auto;
+      text-align: center;
+    }
+    .badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: #232940;
+      color: var(--accent);
+      border: 1px solid #394263;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>POCKET BASTION — ESTÚDIO 16-BIT TOP-DOWN 3/4 (ALTA DENSIDADE)</h1>
+      <p>Cenários texturizados com dithering Bayer, iluminação dinâmica de tochas/forjas, herói modular 24×32 e exportação PNG</p>
+    </div>
+    <div class="actions-top">
+      <button id="btnRandomHero">🎲 Aleatorizar Herói</button>
+      <button id="btnExportScene">🗺 Exportar Cenário (.PNG)</button>
+      <button id="btnExportSheet1x" class="primary">⬇ Sprite Sheet (1:1)</button>
+      <button id="btnExportSheet4x">⬇ Sprite Sheet (4x)</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- PALCO PRINCIPAL + SELETOR DE CENÁRIO -->
+    <section class="card">
+      <div class="card-title">
+        <span>Palco 320×192 Pixel-Perfect (Dithering + Iluminação Quente/Fria)</span>
+        <span class="badge" id="hudStatus">Arma: Espada Solar</span>
+      </div>
+
+      <div class="stage-wrap">
+        <canvas id="stageCanvas" width="320" height="192" style="width: 100%; aspect-ratio: 320 / 192;"></canvas>
+        <div class="toolbar">
+          <div class="btn-group" id="sceneBtns">
+            <button class="scene-btn active" data-scene="portal">1. Portal da Caveira</button>
+            <button class="scene-btn" data-scene="bastion">2. Base & Forja</button>
+            <button class="scene-btn" data-scene="crypt">3. Cripta Musgosa</button>
+          </div>
+          <div class="btn-group">
+            <button class="anim-btn active" data-anim="idle">Idle</button>
+            <button class="anim-btn" data-anim="run">Andar</button>
+            <button class="anim-btn" data-anim="attack">Atacar</button>
+          </div>
+        </div>
+        <div class="toolbar" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #1f2438;">
+          <div class="btn-group">
+            <button id="btnSummon" class="primary">🎲 Summon Arma (Muda Skill)</button>
+            <button id="btnSkill">⚡ Disparar Skill</button>
+            <button id="btnChest">💎 Abrir Baú</button>
+          </div>
+          <span class="badge" id="goldReadout">Ouro da Base: 250</span>
+        </div>
+      </div>
+
+      <!-- CUSTOMIZAÇÃO MODULAR DO HERÓI 24x32 -->
+      <div class="controls-grid" style="margin-top: 14px;">
+        <div class="control-block">
+          <label>1. Gênero do Herói (Homem vs. Mulher — Armadura e Silhueta 24×32)</label>
+          <div class="btn-group">
+            <button class="gender-btn active" data-gender="male">♂ Homem (Cavaleiro)</button>
+            <button class="gender-btn" data-gender="female">♀ Mulher (Valquíria)</button>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="control-block">
+            <label>2. Cor de Pele (3 Tons)</label>
+            <div class="swatch-row" id="skinSwatches"></div>
+          </div>
+          <div class="control-block">
+            <label>3. Cor dos Olhos (2×3 px + Piscada)</label>
+            <div class="swatch-row" id="eyeSwatches"></div>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <label>4. Estilo & Cor do Cabelo (4 Tons Sombreados)</label>
+          <div class="btn-group" id="hairStyleBtns" style="margin-bottom: 7px;"></div>
+          <div class="swatch-row" id="hairColorSwatches"></div>
+        </div>
+
+        <div class="control-block">
+          <label>5. Arsenal Invocável (Muda Sprite & Habilidade Ativa)</label>
+          <div class="btn-group" id="weaponBtns"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GALERIA DE SPRITES SOMBREADOS (24x24 & 16x16) -->
+    <section class="card">
+      <div class="card-title">
+        <span>Sprites Detalhados 16-Bit (Monstros, Baú, Armas & Drops)</span>
+        <span class="badge">60 FPS Crisp</span>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+
+    <!-- SPRITE SHEET PREVIEW -->
+    <section class="card sheet-preview">
+      <div class="card-title">
+        <span>Sprite Sheet Transparente Gerada em Tempo Real</span>
+        <span class="badge">320 × 128 px (Herói 24×32 + Armas 16×16 + Monstros & Itens 24×24)</span>
+      </div>
+      <div class="sheet-box">
+        <canvas id="sheetCanvas" width="320" height="128" style="width: 960px; max-width: 100%; height: auto;"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // PALETAS 16-BIT MULTITONS
+    // =========================================================================
+    const SKINS = [
+      { id: 'light', name: 'Clara',     hi: '#ffe6cf', base: '#f7c59f', sh: '#cf8e67', dk: '#8f523a' },
+      { id: 'fair',  name: 'Média',     hi: '#fbd3af', base: '#e5a87a', sh: '#b87449', dk: '#784228' },
+      { id: 'tan',   name: 'Bronzeada', hi: '#eab07e', base: '#cb834d', sh: '#98552d', dk: '#5e2e16' },
+      { id: 'brown', name: 'Morena',    hi: '#be7d52', base: '#965632', sh: '#68361c', dk: '#3d1c0d' },
+      { id: 'ebony', name: 'Ébano',     hi: '#855339', base: '#5e3522', sh: '#3e2013', dk: '#241009' }
+    ];
+
+    const HAIR_COLORS = [
+      { id: 'brown',  name: 'Castanho',    hi: '#b57143', base: '#804827', sh: '#542a15', dk: '#30150a' },
+      { id: 'blonde', name: 'Loiro Ouro',  hi: '#fff08a', base: '#ebaf30', sh: '#b87616', dk: '#6e3d0a' },
+      { id: 'red',    name: 'Ruivo Fogo',  hi: '#ff8559', base: '#d43f2c', sh: '#911f1b', dk: '#4a0d0e' },
+      { id: 'black',  name: 'Obsidiana',   hi: '#5d6082', base: '#34354a', sh: '#1f1f2e', dk: '#11101a' },
+      { id: 'silver', name: 'Prata',       hi: '#f2f7ff', base: '#b4c2db', sh: '#7484a3', dk: '#3e4963' },
+      { id: 'arcane', name: 'Azul Arcano', hi: '#7dd7ff', base: '#3174eb', sh: '#1b429e', dk: '#0f2057' }
+    ];
+
+    const EYE_COLORS = [
+      { id: 'blue',  name: 'Azul',      base: '#33a8ff', dk: '#175ea8' },
+      { id: 'green', name: 'Esmeralda', base: '#3de071', dk: '#167d3c' },
+      { id: 'brown', name: 'Castanho',  base: '#945224', dk: '#4f260b' },
+      { id: 'ruby',  name: 'Rubi',      base: '#ff3b5f', dk: '#991232' },
+      { id: 'gold',  name: 'Dourado',   base: '#ffd633', dk: '#ad720c' }
+    ];
+
+    const HAIR_STYLES = [
+      { id: 'spiky', name: 'Espetado' },
+      { id: 'short', name: 'Clássico' },
+      { id: 'long',  name: 'Longo' },
+      { id: 'pony',  name: 'Rabo Cavalo' }
+    ];
+
+    const WEAPONS = [
+      { id: 'sword',  name: 'Espada Solar',     skill: 'Lâmina Radiante + Escudo', color: '#ffd54a' },
+      { id: 'dagger', name: 'Adagas Sombrias',  skill: 'Corte Fantasma Crítico',   color: '#c96bff' },
+      { id: 'staff',  name: 'Cajado Astral',    skill: 'Tempestade Arcana',        color: '#4deeea' },
+      { id: 'hammer', name: 'Martelo Titânico', skill: 'Terremoto Sísmico',        color: '#ff8a3d' },
+      { id: 'bow',    name: 'Arco Valquíria',   skill: 'Chuva de Flechas',         color: '#64f58d' }
+    ];
+
+    const RARITIES = [
+      { id: 'common', name: 'Comum',    hi: '#f1f5f9', base: '#94a3b8', sh: '#475569' },
+      { id: 'rare',   name: 'Raro',     hi: '#bae6fd', base: '#38bdf8', sh: '#0369a1' },
+      { id: 'epic',   name: 'Épico',    hi: '#f3e8ff', base: '#c084fc', sh: '#6b21a8' },
+      { id: 'legend', name: 'Lendário', hi: '#fef08a', base: '#fbbf24', sh: '#b45309' },
+      { id: 'mythic', name: 'Mítico',   hi: '#ccfbf1', base: '#2dd4bf', sh: '#0f766e' }
+    ];
+
+    const state = {
+      scene: 'portal',
+      gender: 'male',
+      skin: SKINS[0],
+      hairStyle: 'spiky',
+      hairColor: HAIR_COLORS[1],
+      eyeColor: EYE_COLORS[0],
+      weapon: WEAPONS[0],
+      anim: 'idle',
+      tick: 0,
+      gold: 250,
+      skillTimer: 0,
+      summonTimer: 0,
+      chestTimer: 0,
+      lastDrop: RARITIES[3],
+      shake: 0,
+      particles: [],
+      projectiles: [],
+      sparks: []
+    };
+
+    // =========================================================================
+    // MOTOR AUXILIAR DE PIXEL BUFFER + DITHERING BAYER 4x4
+    // =========================================================================
+    const BAYER4 = [
+      [ 0,  8,  2, 10],
+      [12,  4, 14,  6],
+      [ 3, 11,  1,  9],
+      [15,  7, 13,  5]
+    ];
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function hash2D(x, y, seed = 1337) {
+      let h = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+    }
+
+    class PixelBuffer {
+      constructor(w, h) {
+        this.w = w;
+        this.h = h;
+        this.cv = document.createElement('canvas');
+        this.cv.width = w;
+        this.cv.height = h;
+        this.ctx = this.cv.getContext('2d');
+        this.img = this.ctx.createImageData(w, h);
+        this.d = this.img.data;
+      }
+      pset(x, y, hex, alpha = 255) {
+        x = x | 0; y = y | 0;
+        if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+        const [r, g, b] = typeof hex === 'string' ? hexToRgb(hex) : hex;
+        const i = (y * this.w + x) * 4;
+        if (alpha === 255) {
+          this.d[i] = r; this.d[i + 1] = g; this.d[i + 2] = b; this.d[i + 3] = 255;
+        } else {
+          const a = alpha / 255;
+          this.d[i]     = (this.d[i] * (1 - a) + r * a) | 0;
+          this.d[i + 1] = (this.d[i + 1] * (1 - a) + g * a) | 0;
+          this.d[i + 2] = (this.d[i + 2] * (1 - a) + b * a) | 0;
+          this.d[i + 3] = 255;
+        }
+      }
+      get(x, y) {
+        x = x | 0; y = y | 0;
+        if (x < 0 || y < 0 || x >= this.w || y >= this.h) return [0, 0, 0];
+        const i = (y * this.w + x) * 4;
+        return [this.d[i], this.d[i + 1], this.d[i + 2]];
+      }
+      rect(x, y, w, h, hex) {
+        for (let yy = y; yy < y + h; yy++) {
+          for (let xx = x; xx < x + w; xx++) this.pset(xx, yy, hex);
+        }
+      }
+      ditherRect(x, y, w, h, hexA, hexB, ratio) {
+        const cA = hexToRgb(hexA), cB = hexToRgb(hexB);
+        for (let yy = y; yy < y + h; yy++) {
+          for (let xx = x; xx < x + w; xx++) {
+            const thresh = (BAYER4[yy & 3][xx & 3] + 0.5) / 16;
+            this.pset(xx, yy, ratio > thresh ? cB : cA);
+          }
+        }
+      }
+      disc(cx, cy, r, hex) {
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            if (dx * dx + dy * dy <= r * r) this.pset(cx + dx, cy + dy, hex);
+          }
+        }
+      }
+      bush(cx, cy, r) {
+        const tones = ['#0e1f14', '#1a3d1c', '#2c6626', '#4c8f33', '#78ba47'];
+        for (let dy = -r - 2; dy <= r + 2; dy++) {
+          for (let dx = -r - 2; dx <= r + 2; dx++) {
+            const dist = Math.hypot(dx, dy * 1.15);
+            const lobe = Math.sin(dx * 0.7) * 1.4 + Math.cos(dy * 0.8) * 1.2;
+            const d = dist + lobe * 0.5;
+            if (d > r + 1.1) continue;
+            const x = (cx + dx) | 0, y = (cy + dy) | 0;
+            if (d > r - 0.1) { this.pset(x, y, tones[0]); continue; }
+            const shade = (-dy / r) * 0.5 + (-dx / r) * 0.25 + 0.45 + (hash2D(x, y, 91) - 0.5) * 0.3;
+            const idx = Math.max(1, Math.min(4, Math.floor(shade * 4.5)));
+            this.pset(x, y, tones[idx]);
+          }
+        }
+      }
+      barrel(bx, by) {
+        // Barril 3/4 detalhado (22x26) com tábuas, aros metálicos e sombra
+        for (let dy = 20; dy <= 25; dy++) {
+          for (let dx = -1; dx <= 21; dx++) {
+            if (Math.hypot((dx - 10) / 11, (dy - 22) / 3.5) <= 1) this.pset(bx + dx, by + dy, '#11151d');
+          }
+        }
+        const wood = ['#2d1912', '#522c1c', '#7a442a', '#9e5d3b', '#bd7a52'];
+        const iron = ['#1f2d38', '#415b6e', '#6f92a8'];
+        for (let dy = 0; dy < 23; dy++) {
+          const wCurve = Math.round(Math.sin((dy / 22) * Math.PI) * 2.5);
+          const x0 = 2 - wCurve, x1 = 17 + wCurve;
+          for (let dx = x0; dx <= x1; dx++) {
+            const isBorder = dx === x0 || dx === x1 || dy === 0 || dy === 22;
+            if (isBorder) { this.pset(bx + dx, by + dy, '#120e12'); continue; }
+            if (dy < 6 && Math.hypot((dx - 9.5) / 8, (dy - 3) / 3) <= 1) {
+              const topShade = (dx % 3 === 0) ? wood[1] : wood[3];
+              this.pset(bx + dx, by + dy, dy === 5 ? wood[0] : topShade);
+              continue;
+            }
+            if (dy === 7 || dy === 8 || dy === 16 || dy === 17) {
+              const li = dx < 12 ? iron[2] : (dx < 16 ? iron[1] : iron[0]);
+              this.pset(bx + dx, by + dy, li);
+              continue;
+            }
+            const t = 1 - (dx - x0) / Math.max(1, x1 - x0);
+            const plank = ((dx + (dy > 11 ? 0 : 0)) % 4 === 0) ? -1 : 0;
+            const wi = Math.max(0, Math.min(4, Math.floor(t * 4.2) + plank));
+            this.pset(bx + dx, by + dy, wood[wi]);
+          }
+        }
+      }
+      applyWarmLight(lx, ly, radius, warmRgb, intensity = 0.85) {
+        const r2 = radius * radius;
+        for (let y = Math.max(0, (ly - radius) | 0); y < Math.min(this.h, (ly + radius) | 0); y++) {
+          for (let x = Math.max(0, (lx - radius) | 0); x < Math.min(this.w, (lx + radius) | 0); x++) {
+            const dx = x - lx, dy = (y - ly) * 1.15;
+            const d2 = dx * dx + dy * dy;
+            if (d2 >= r2) continue;
+            const falloff = Math.pow(1 - Math.sqrt(d2) / radius, 1.5) * intensity;
+            const b = (BAYER4[y & 3][x & 3] + 0.5) / 16;
+            const step = Math.floor(falloff * 4 + (falloff * 4 % 1 > b ? 1 : 0)) / 4;
+            if (step <= 0) continue;
+            const [cr, cg, cb] = this.get(x, y);
+            const mix = Math.min(0.82, step * 0.68);
+            const nr = Math.min(255, cr + (warmRgb[0] - cr * 0.45) * mix);
+            const ng = Math.min(255, cg + (warmRgb[1] - cg * 0.50) * mix);
+            const nb = Math.min(255, cb + (warmRgb[2] - cb * 0.65) * mix);
+            this.pset(x, y, [nr | 0, ng | 0, nb | 0]);
+          }
+        }
+      }
+      commit() {
+        this.ctx.putImageData(this.img, 0, 0);
+        return this.cv;
+      }
+    }
+
+    // =========================================================================
+    // GERADORES DOS 3 CENÁRIOS DE REFERÊNCIA (320×192)
+    // =========================================================================
+    function buildPortalScene() {
+      const pb = new PixelBuffer(320, 192);
+      // Topo escuro com trepadeiras
+      pb.rect(0, 0, 320, 18, '#0c0d14');
+
+      // Muro de alvenaria cinza (y=18..112)
+      const stone = ['#1c1e26', '#3d414d', '#5d6370', '#818896', '#a4acb8'];
+      pb.rect(0, 18, 320, 96, stone[0]);
+      for (let row = 0; row < 8; row++) {
+        const y0 = 19 + row * 12;
+        const off = (row % 2) * 14;
+        for (let col = -1; col < 13; col++) {
+          const x0 = col * 26 + off;
+          const bw = 24, bh = 10;
+          const v = hash2D(col, row, 42);
+          const baseIdx = v < 0.25 ? 1 : (v < 0.78 ? 2 : 3);
+          for (let py = 0; py < bh; py++) {
+            for (let px = 0; px < bw; px++) {
+              const gx = x0 + px, gy = y0 + py;
+              if (gx < 0 || gx >= 320) continue;
+              let c = stone[baseIdx];
+              if (py === 0) c = stone[Math.min(4, baseIdx + 1)];
+              else if (py === bh - 1 || px === bw - 1) c = stone[1];
+              else if (hash2D(gx, gy, 77) > 0.91) c = stone[Math.max(1, baseIdx - 1)];
+              // Musgo ocasional
+              if (hash2D(col * 3, row * 5, 99) > 0.72 && py > 5 && px < 10) {
+                c = hash2D(gx, gy, 11) > 0.4 ? '#355c24' : '#4f8233';
+              }
+              pb.pset(gx, gy, c);
+            }
+          }
+        }
+      }
+
+      // Faixa superior de moldura da muralha
+      pb.rect(0, 30, 320, 3, '#a4acb8');
+      pb.rect(0, 33, 320, 2, '#282b34');
+
+      // Cipós / Raízes marrons ramificados sobre o muro
+      const drawRoot = (sx, sy, dir, len) => {
+        let rx = sx, ry = sy;
+        for (let i = 0; i < len; i++) {
+          pb.pset(rx, ry, '#452417');
+          pb.pset(rx + 1, ry, '#6b3b23');
+          pb.pset(rx, ry + 1, '#2b150d');
+          rx += dir * (hash2D(i, sx, 5) > 0.35 ? 1 : 0);
+          ry += (hash2D(sy, i, 9) > 0.4 ? 1 : -1);
+          if (i % 17 === 0) {
+            pb.disc(rx, ry, 2, '#2d5721');
+            pb.pset(rx - 1, ry - 1, '#4f8a34');
+          }
+        }
+      };
+      drawRoot(18, 22, 1, 68);
+      drawRoot(62, 58, 1, 52);
+      drawRoot(295, 24, -1, 74);
+      drawRoot(248, 65, -1, 56);
+
+      // Gramado inferior com textura pixelada (y=114..192)
+      const grass = ['#4b6e24', '#638c30', '#7ca83c', '#98c24f'];
+      for (let y = 114; y < 192; y++) {
+        for (let x = 0; x < 320; x++) {
+          const n = hash2D(x, y, 303);
+          let g = n < 0.15 ? grass[0] : (n < 0.72 ? grass[1] : (n < 0.94 ? grass[2] : grass[3]));
+          pb.pset(x, y, g);
+        }
+      }
+
+      // Caminho de terra central + pedrinhas arredondadas
+      for (let y = 114; y < 192; y++) {
+        const halfW = 30 + Math.sin(y * 0.13) * 3;
+        for (let x = (160 - halfW) | 0; x <= (160 + halfW) | 0; x++) {
+          const edge = Math.abs(x - 160) > halfW - 3;
+          pb.pset(x, y, edge ? '#594722' : (hash2D(x, y, 51) > 0.7 ? '#967c44' : '#7d6634'));
+        }
+      }
+      const stones = [
+        [142,120,16,8], [164,125,14,7], [148,134,19,9], [168,142,12,7],
+        [140,149,17,8], [159,158,18,9], [144,171,14,7], [163,178,16,8]
+      ];
+      stones.forEach(([sx, sy, sw, sh]) => {
+        for (let py = 0; py < sh; py++) {
+          for (let px = 0; px < sw; px++) {
+            const nd = Math.hypot((px - sw / 2) / (sw / 2), (py - sh / 2) / (sh / 2));
+            if (nd > 1) continue;
+            pb.pset(sx + px, sy + py, nd > 0.82 ? '#4d4f57' : (py < 2 ? '#b0b5bf' : '#858a94'));
+          }
+        }
+      });
+
+      // Arco da entrada da dungeon + escuridão
+      for (let y = 48; y < 118; y++) {
+        for (let x = 116; x <= 204; x++) {
+          const inArch = y > 68 || Math.hypot((x - 160) / 44, (y - 68) / 22) <= 1;
+          if (!inArch) continue;
+          const isRim = y < 115 && (x < 126 || x > 194 || (y <= 68 && Math.hypot((x - 160) / 44, (y - 68) / 22) > 0.78));
+          if (isRim) {
+            pb.pset(x, y, (y % 11 === 0) ? '#323640' : '#6d7382');
+          } else {
+            pb.pset(x, y, '#09090e');
+          }
+        }
+      }
+      // Grade de ferro no pé do portal
+      for (let gx = 126; gx < 194; gx += 4) pb.rect(gx, 113, 2, 4, '#2f323d');
+
+      // CRÂNIO GIGANTE ESCULPIDO SOBRE O PORTAL (centro 160, y=14..66)
+      const bone = ['#171115', '#5c3b2d', '#8c5d43', '#b88361', '#dba881', '#f5cfa8'];
+      for (let y = 12; y < 67; y++) {
+        for (let x = 128; x <= 192; x++) {
+          const dx = x - 160;
+          const upper = y < 44 && Math.hypot(dx / 28, (y - 31) / 20) <= 1;
+          const jaw = y >= 40 && y <= 63 && Math.abs(dx) <= 21 - Math.max(0, (y - 54) * 0.4);
+          if (!upper && !jaw) continue;
+          const border = (y < 44 && Math.hypot(dx / 28, (y - 31) / 20) > 0.91) ||
+                         (y >= 44 && (Math.abs(dx) >= 20 || y >= 62));
+          if (border) { pb.pset(x, y, bone[0]); continue; }
+          const light = 0.55 - (y - 16) / 68 - dx / 95;
+          const bayer = (BAYER4[y & 3][x & 3] + 0.5) / 16;
+          const bi = Math.max(1, Math.min(5, Math.floor(light * 5.2 + (light * 5.2 % 1 > bayer ? 0.5 : 0))));
+          pb.pset(x, y, bone[bi]);
+        }
+      }
+      // Órbitas + nariz + dentes + cicatriz rúnica do olho esquerdo
+      pb.disc(148, 41, 6, '#140c10');
+      pb.disc(172, 41, 6, '#140c10');
+      // Nariz
+      for (let ny = 47; ny <= 53; ny++) {
+        const nw = (ny - 46) >> 1;
+        pb.rect(160 - nw, ny, nw * 2 + 1, 1, '#140c10');
+      }
+      // Fendas dos dentes
+      pb.rect(147, 57, 2, 7, '#140c10');
+      pb.rect(159, 57, 2, 7, '#140c10');
+      pb.rect(171, 57, 2, 7, '#140c10');
+      // Cicatriz vermelha + olho brilhante (órbita esquerda)
+      pb.rect(147, 32, 2, 20, '#8f1919');
+      pb.disc(148, 41, 3, '#e85d1a');
+      pb.pset(148, 41, '#fff3a1');
+
+      // Dois pedestais-braseiro de pedra
+      [78, 220].forEach(bx => {
+        pb.rect(bx, 72, 24, 46, '#262933');
+        pb.rect(bx + 1, 73, 22, 44, '#6d7382');
+        pb.rect(bx + 2, 74, 20, 18, '#3d414d');
+        pb.rect(bx + 1, 93, 22, 2, '#9fa8b8');
+        // Losango esculpido no pilar
+        for (let dy = -4; dy <= 4; dy++) {
+          const w = 4 - Math.abs(dy);
+          pb.rect(bx + 12 - w, 102 + dy, w * 2 + 1, 1, '#262933');
+        }
+      });
+
+      // Heras / Folhagens no topo e arbustos laterais
+      for (let x = 8; x < 316; x += 14) {
+        if (Math.abs(x - 160) < 34) continue;
+        pb.bush(x, 8 + (x % 3), 7);
+      }
+      pb.bush(22, 162, 14);
+      pb.bush(296, 158, 13);
+      pb.bush(262, 182, 10);
+
+      // Luz quente pré-baked ao redor dos dois braseiros
+      pb.applyWarmLight(90, 82, 58, [255, 165, 55], 0.72);
+      pb.applyWarmLight(232, 82, 58, [255, 165, 55], 0.72);
+
+      return pb.commit();
+    }
+
+    function buildBastionScene() {
+      const pb = new PixelBuffer(320, 192);
+      pb.rect(0, 0, 320, 192, '#131621');
+
+      // Muralhas laterais frias azul-ardósia
+      const slate = ['#181c29', '#2b3247', '#424c69', '#616e91'];
+      for (let row = 0; row < 16; row++) {
+        for (let side = 0; side < 2; side++) {
+          const xBase = side === 0 ? 0 : 284;
+          const y0 = row * 12;
+          for (let col = 0; col < 2; col++) {
+            const x0 = xBase + col * 18;
+            pb.rect(x0 + 1, y0 + 1, 16, 10, slate[1]);
+            pb.rect(x0 + 1, y0 + 1, 16, 1, slate[3]);
+            pb.rect(x0 + 1, y0 + 10, 16, 1, slate[0]);
+          }
+        }
+      }
+
+      // Parede norte do pátio (x=36..284, y=8..76)
+      const brick = ['#1b1e29', '#383d4f', '#545a6e', '#757c91'];
+      pb.rect(36, 8, 248, 68, brick[0]);
+      for (let row = 0; row < 6; row++) {
+        const y0 = 10 + row * 11;
+        const off = (row % 2) * 10;
+        for (let x0 = 36 - off; x0 < 284; x0 += 20) {
+          const x1 = Math.max(36, x0), x2 = Math.min(284, x0 + 18);
+          if (x2 <= x1) continue;
+          const shade = hash2D(x0, row, 19) > 0.5 ? brick[2] : brick[1];
+          pb.rect(x1, y0, x2 - x1, 9, shade);
+          pb.rect(x1, y0, x2 - x1, 1, brick[3]);
+        }
+      }
+
+      // Porta em arco de madeira no centro (x=140..180, y=34..76)
+      for (let y = 32; y < 76; y++) {
+        for (let x = 136; x <= 184; x++) {
+          const inArch = y > 48 || Math.hypot((x - 160) / 24, (y - 48) / 16) <= 1;
+          if (!inArch) continue;
+          const rim = x < 143 || x > 177 || (y <= 48 && Math.hypot((x - 160) / 24, (y - 48) / 16) > 0.72);
+          if (rim) {
+            pb.pset(x, y, ((x + y) % 7 === 0) ? '#2b2e3b' : '#7c8296');
+          } else {
+            pb.pset(x, y, (x % 6 === 0) ? '#1a120e' : '#3d281b');
+          }
+        }
+      }
+
+      // Piso de lajotas de pedra 3/4 (x=36..284, y=76..192)
+      const floor = ['#1e212d', '#3e4252', '#565b6e', '#6f758a'];
+      pb.rect(36, 76, 248, 116, floor[0]);
+      for (let row = 0; row < 12; row++) {
+        const y0 = 77 + row * 10;
+        const off = (row % 2) * 11;
+        for (let x0 = 36 - off; x0 < 284; x0 += 22) {
+          const x1 = Math.max(36, x0), x2 = Math.min(284, x0 + 20);
+          if (x2 <= x1) continue;
+          const c = hash2D(x0, row, 88) > 0.65 ? floor[2] : floor[1];
+          pb.rect(x1, y0, x2 - x1, 8, c);
+          pb.rect(x1, y0, x2 - x1, 1, floor[3]);
+          if (hash2D(x0, row, 123) > 0.85) {
+            pb.pset(x1 + 5, y0 + 4, floor[0]);
+            pb.pset(x1 + 6, y0 + 5, floor[0]);
+          }
+        }
+      }
+
+      // ESQUERDA: Armazém da Mina & Barris
+      pb.barrel(44, 72);
+      pb.barrel(68, 76);
+      // Trilho da vagoneta
+      pb.rect(40, 108, 78, 2, '#1d1410');
+      pb.rect(40, 114, 78, 2, '#1d1410');
+      for (let tx = 44; tx < 116; tx += 8) pb.rect(tx, 106, 2, 12, '#5c3c24');
+      // Braseiro em barril à esquerda (x=48, y=126)
+      pb.barrel(44, 124);
+
+      // DIREITA: Forja Rúnica (Bancada, Bigorna & Fornalhas)
+      // Bancada de madeira/pedra (x=214..274, y=68..86)
+      pb.rect(214, 68, 60, 18, '#171112');
+      pb.rect(216, 70, 56, 7, '#8f5932');
+      pb.rect(216, 77, 56, 7, '#5c361d');
+      // Bigorna metálica (x=232, y=94)
+      pb.rect(230, 94, 22, 6, '#141720');
+      pb.rect(231, 95, 20, 3, '#8391a8');
+      pb.rect(235, 100, 12, 6, '#525c70');
+      pb.rect(232, 106, 18, 4, '#2c3240');
+      // Barras de ouro empilhadas
+      pb.rect(256, 98, 12, 4, '#b87616');
+      pb.rect(257, 97, 10, 3, '#ffd54a');
+
+      // Folhagens frondosas nos cantos inferiores
+      pb.bush(16, 174, 18);
+      pb.bush(34, 186, 13);
+      pb.bush(304, 174, 18);
+      pb.bush(286, 186, 13);
+
+      // Iluminação dramática quente das 3 fontes (Tocha central, Braseiro esq, Fornalhas dir)
+      pb.applyWarmLight(160, 22, 84, [255, 178, 64], 0.90);
+      pb.applyWarmLight(54, 124, 68, [255, 145, 45], 0.85);
+      pb.applyWarmLight(244, 64, 82, [255, 165, 55], 0.92);
+
+      return pb.commit();
+    }
+
+    function buildCryptScene() {
+      const pb = new PixelBuffer(320, 192);
+      // Parede orgânica de blocos verde-esmeralda musgosos (y=0..118)
+      const em = ['#081211', '#0f2421', '#1a3d35', '#2a5e4c', '#458762', '#70ad71'];
+      pb.rect(0, 0, 320, 118, em[0]);
+      for (let row = 0; row < 7; row++) {
+        const y0 = row * 17;
+        const off = (row % 2) * 18;
+        for (let col = -1; col < 10; col++) {
+          const x0 = col * 36 + off;
+          const bw = 34, bh = 15;
+          for (let py = 0; py < bh; py++) {
+            for (let px = 0; px < bw; px++) {
+              const gx = x0 + px, gy = y0 + py;
+              if (gx < 0 || gx >= 320) continue;
+              // Cantos arredondados da pedra orgânica
+              if ((px === 0 || px === bw - 1) && (py === 0 || py === bh - 1)) continue;
+              const edge = px === 0 || py === 0 || px === bw - 1 || py === bh - 1;
+              let idx = 2;
+              if (py <= 2) idx = 4;
+              else if (py >= bh - 3) idx = 1;
+              if (edge && py <= 1) idx = 3;
+              if (hash2D(gx, gy, 404) > 0.92) idx = Math.min(5, idx + 1);
+              if (hash2D(gx, gy, 505) > 0.95) idx = 1;
+              pb.pset(gx, gy, em[idx]);
+            }
+          }
+        }
+      }
+
+      // Chão de pedra fria da cripta + sombra da parede (y=118..192)
+      const fl = ['#141a24', '#222b38', '#333f4f', '#465466'];
+      for (let y = 118; y < 192; y++) {
+        const wallShadow = y < 134;
+        for (let x = 0; x < 320; x++) {
+          const n = hash2D(x, y, 707);
+          let col = wallShadow ? fl[0] : (n < 0.25 ? fl[1] : (n < 0.85 ? fl[2] : fl[3]));
+          // Pedras quebradas no chão
+          if (!wallShadow && ((x > 70 && x < 84 && y > 164 && y < 172) || (x > 170 && x < 190 && y > 170 && y < 180))) {
+            col = fl[3];
+          }
+          pb.pset(x, y, col);
+        }
+      }
+
+      // Suporte da tocha central (x=160, y=58..94)
+      pb.rect(157, 66, 6, 26, '#3d2214');
+      pb.rect(158, 66, 2, 24, '#6b3e24');
+      pb.rect(155, 76, 10, 3, '#5c788a');
+
+      // Barril 3/4 à esquerda
+      pb.barrel(18, 114);
+
+      // Pilha de Crânio e Ossos à direita (x=250, y=118)
+      const sx = 262, sy = 122;
+      pb.rect(sx - 18, sy + 14, 36, 6, '#0d1117'); // sombra
+      pb.disc(sx, sy, 10, '#cfd8e3');
+      pb.disc(sx - 2, sy - 2, 7, '#ffffff');
+      pb.rect(sx - 5, sy + 2, 4, 4, '#181c24');
+      pb.rect(sx + 2, sy + 2, 4, 4, '#181c24');
+      pb.rect(sx - 6, sy + 8, 12, 4, '#9aa5b5');
+      // Ossos cruzados abaixo
+      pb.rect(sx - 14, sy + 12, 28, 3, '#e2e8f0');
+      pb.rect(sx - 10, sy + 15, 20, 2, '#94a3b8');
+
+      // Grande halo circular ditherizado da tocha de parede (ilumina as pedras verdes em âmbar!)
+      pb.applyWarmLight(160, 56, 78, [255, 190, 60], 0.94);
+
+      return pb.commit();
+    }
+
+    const SCENE_BUFFERS = {
+      portal: buildPortalScene(),
+      bastion: buildBastionScene(),
+      crypt: buildCryptScene()
+    };
+
+    // =========================================================================
+    // FOGO MULTICAMADAS PIXELADO (ANIMAÇÃO 16-BIT)
+    // =========================================================================
+    function drawPixelFlame(ctx, cx, cy, tick, seed = 1, scale = 1) {
+      const colors = ['#5c120e', '#ab2814', '#ea6618', '#fabf2c', '#fff8b8'];
+      const phase = Math.floor(tick / 4);
+      for (let dy = 0; dy < 16; dy++) {
+        const w = Math.max(1, Math.round((1 - dy / 16) * 6 + Math.sin(phase * 0.9 + dy * 0.6 + seed) * 1.6));
+        const sway = Math.round(Math.sin(phase * 0.7 + dy * 0.4 + seed) * (dy / 6));
+        for (let dx = -w; dx <= w; dx++) {
+          const dist = Math.abs(dx) / Math.max(1, w) + dy / 18;
+          if (dist > 1.08) continue;
+          const ci = dist < 0.35 ? 4 : (dist < 0.55 ? 3 : (dist < 0.75 ? 2 : (dist < 0.92 ? 1 : 0)));
+          ctx.fillStyle = colors[ci];
+          ctx.fillRect((cx + dx + sway) * scale, (cy - dy) * scale, scale, scale);
+        }
+      }
+      // Fagulha subindo
+      const sy = (tick + seed * 13) % 24;
+      if (sy < 18) {
+        ctx.fillStyle = sy < 10 ? '#fff8b8' : '#ea6618';
+        ctx.fillRect((cx + Math.round(Math.sin(sy * 0.4 + seed) * 3)) * scale, (cy - 14 - sy) * scale, scale, scale);
+      }
+    }
+
+    // =========================================================================
+    // HERÓI MODULAR 24×32 DETALHADO (HOMEM / MULHER) + ARMAS 16×16
+    // =========================================================================
+    function drawHero24x32(ctx, ox, oy, opts, tick, animMode, blink, sc = 1) {
+      const p = (x, y, col) => {
+        ctx.fillStyle = col;
+        ctx.fillRect((ox + x) * sc, (oy + y) * sc, sc, sc);
+      };
+      const r = (x, y, w, h, col) => {
+        ctx.fillStyle = col;
+        ctx.fillRect((ox + x) * sc, (oy + y) * sc, w * sc, h * sc);
+      };
+
+      const isF = opts.gender === 'female';
+      const armor = isF
+        ? { dk: '#380e1c', sh: '#781e39', base: '#ba3654', hi: '#eb6c7d', trim: '#ffd54a' }
+        : { dk: '#101d38', sh: '#203b73', base: '#3461b8', hi: '#6495ed', trim: '#ffd54a' };
+      const metal = { dk: '#1f2533', sh: '#4c5773', base: '#8795b5', hi: '#d3ddf2' };
+      const skin = opts.skin;
+      const hair = opts.hairColor;
+
+      // Sombra oval no chão
+      r(6, 29, 12, 2, 'rgba(10,12,18,0.6)');
+      r(8, 28, 8, 4, 'rgba(10,12,18,0.4)');
+
+      // Offsets de animação
+      let bob = 0, lLeg = 0, rLeg = 0, armSwing = 0;
+      if (animMode === 'idle') {
+        bob = (Math.floor(tick / 18) % 2);
+      } else if (animMode === 'run') {
+        const f = Math.floor(tick / 7) % 4;
+        bob = (f % 2 === 1) ? -1 : 0;
+        lLeg = f === 0 ? -1 : (f === 2 ? 1 : 0);
+        rLeg = f === 0 ? 1 : (f === 2 ? -1 : 0);
+        armSwing = f === 0 ? -1 : (f === 2 ? 1 : 0);
+      } else if (animMode === 'attack') {
+        const f = Math.floor(tick / 6) % 4;
+        bob = f === 1 ? 1 : 0;
+        armSwing = f === 1 || f === 2 ? 3 : -1;
+      }
+
+      const hy = bob;
+
+      // 1. Cabelo traseiro (Longo / Rabo)
+      if (opts.hairStyle === 'long') {
+        r(5, 8 + hy, 14, 13, '#141013');
+        r(6, 9 + hy, 12, 11, hair.sh);
+        r(6, 10 + hy, 3, 9, hair.base);
+      } else if (opts.hairStyle === 'pony') {
+        const sw = Math.round(Math.sin(tick * 0.15));
+        r(3, 8 + hy + sw, 4, 8, '#141013');
+        r(4, 9 + hy + sw, 2, 6, hair.base);
+        p(4, 10 + hy + sw, hair.hi);
+      }
+
+      // 2. Pernas & Botas
+      const legCol = '#2a2e3d';
+      // Perna esquerda
+      r(8, 24 + lLeg, 3, 5, '#141013');
+      r(9, 24 + lLeg, 2, 3, legCol);
+      r(8, 27 + lLeg, 3, 2, '#4a2b1a'); // bota
+      // Perna direita
+      r(13, 24 + rLeg, 3, 5, '#141013');
+      r(13, 24 + rLeg, 2, 3, legCol);
+      r(13, 27 + rLeg, 3, 2, '#5c3621');
+
+      // 3. Tronco & Armadura (Homem vs Mulher)
+      if (isF) {
+        // Silhueta feminina esguia + saia pregueada
+        r(6, 15 + hy, 12, 10, '#141013');
+        r(7, 15 + hy, 10, 5, armor.base);
+        r(8, 16 + hy, 4, 2, armor.hi);
+        r(7, 20 + hy, 10, 2, '#4a2618'); // cinto
+        r(11, 20 + hy, 2, 2, armor.trim);
+        r(6, 22 + hy, 12, 3, armor.sh);
+        r(7, 22 + hy, 10, 2, armor.base);
+        p(9, 23 + hy, armor.hi); p(14, 23 + hy, armor.hi);
+        // Ombreiras douradas leves
+        r(5, 14 + hy, 3, 4, '#141013'); r(6, 15 + hy, 2, 2, armor.trim);
+        r(16, 14 + hy, 3, 4, '#141013'); r(16, 15 + hy, 2, 2, armor.trim);
+      } else {
+        // Silhueta masculina larga + ombreiras aço
+        r(5, 14 + hy, 14, 11, '#141013');
+        r(6, 15 + hy, 12, 8, armor.base);
+        r(7, 16 + hy, 5, 3, armor.hi);
+        r(14, 16 + hy, 3, 5, armor.sh);
+        r(6, 20 + hy, 12, 2, '#4a2618'); // cinto
+        r(11, 20 + hy, 2, 2, armor.trim);
+        r(7, 22 + hy, 10, 3, armor.sh);
+        // Ombreiras aço 3 tons
+        r(4, 14 + hy, 4, 5, metal.dk); r(5, 15 + hy, 2, 3, metal.base); p(5, 15 + hy, metal.hi);
+        r(16, 14 + hy, 4, 5, metal.dk); r(17, 15 + hy, 2, 3, metal.base); p(17, 15 + hy, metal.hi);
+      }
+
+      // Braço esquerdo (frente/escudo ou equilíbrio)
+      r(4, 18 + hy - armSwing, 3, 4, '#141013');
+      r(5, 19 + hy - armSwing, 2, 2, skin.base);
+
+      // 4. Cabeça detalhada (x=6..17, y=4..15)
+      r(6, 4 + hy, 12, 11, '#141013');
+      r(7, 5 + hy, 10, 9, skin.base);
+      r(7, 12 + hy, 10, 2, skin.sh); // sombra queixo
+      r(8, 6 + hy, 6, 3, skin.hi);   // testa iluminada
+      p(6, 9 + hy, skin.sh);         // orelha esq
+
+      // Olhos expressivos 2x3 (cols 9..10 e 14..15, rows 9..11)
+      if (blink) {
+        r(9, 10 + hy, 2, 1, '#141013');
+        r(14, 10 + hy, 2, 1, '#141013');
+      } else {
+        // Olho esq
+        p(9, 9 + hy, '#ffffff'); p(10, 9 + hy, opts.eyeColor.dk);
+        p(9, 10 + hy, opts.eyeColor.base); p(10, 10 + hy, opts.eyeColor.base);
+        p(9, 11 + hy, opts.eyeColor.dk); p(10, 11 + hy, opts.eyeColor.dk);
+        // Olho dir
+        p(14, 9 + hy, '#ffffff'); p(15, 9 + hy, opts.eyeColor.dk);
+        p(14, 10 + hy, opts.eyeColor.base); p(15, 10 + hy, opts.eyeColor.base);
+        p(14, 11 + hy, opts.eyeColor.dk); p(15, 11 + hy, opts.eyeColor.dk);
+      }
+
+      // 5. Cabelo frontal (4 tons)
+      if (opts.hairStyle === 'spiky') {
+        r(6, 3 + hy, 12, 5, '#141013');
+        r(7, 2 + hy, 3, 2, '#141013'); r(12, 1 + hy, 4, 2, '#141013');
+        r(7, 3 + hy, 10, 4, hair.base);
+        r(8, 3 + hy, 2, 2, hair.hi); r(13, 2 + hy, 2, 3, hair.hi);
+        // Franjas
+        p(8, 7 + hy, hair.base); p(11, 7 + hy, hair.sh); p(15, 7 + hy, hair.base);
+        r(6, 6 + hy, 2, 4, hair.sh);
+      } else if (opts.hairStyle === 'short') {
+        r(6, 3 + hy, 12, 5, '#141013');
+        r(7, 4 + hy, 10, 3, hair.base);
+        r(8, 4 + hy, 7, 2, hair.hi);
+        r(6, 6 + hy, 2, 3, hair.sh);
+        r(16, 6 + hy, 2, 3, hair.sh);
+      } else if (opts.hairStyle === 'long') {
+        r(6, 3 + hy, 12, 5, '#141013');
+        r(7, 4 + hy, 10, 3, hair.base);
+        r(9, 4 + hy, 6, 2, hair.hi);
+        r(6, 7 + hy, 2, 6, hair.base);
+        r(16, 7 + hy, 2, 5, hair.sh);
+      } else if (opts.hairStyle === 'pony') {
+        r(6, 3 + hy, 12, 4, '#141013');
+        r(7, 4 + hy, 10, 3, hair.base);
+        r(8, 4 + hy, 7, 1, hair.hi);
+        r(6, 6 + hy, 2, 3, hair.sh);
+      }
+
+      // Braço direito + Arma 16x16 sombreada
+      const handX = 17 + (armSwing > 1 ? 2 : 0);
+      const handY = 18 + hy + (armSwing > 1 ? -1 : 0);
+      r(handX, handY, 3, 3, '#141013');
+      p(handX + 1, handY + 1, skin.base);
+      drawWeapon16(ctx, ox + handX - 2, oy + handY - 12, opts.weapon.id, sc);
+    }
+
+    const WEAPON_16 = {
+      sword: [
+        '.............OO.',
+        '............OWYO',
+        '...........OWYYO',
+        '..........OWYYO.',
+        '.........OWYYO..',
+        '........OWYYO...',
+        '.......OWYYO....',
+        '......OWYYO.....',
+        '....OOGYYO......',
+        '...OGRRGO.......',
+        '....OGYO........',
+        '...OBBO.........',
+        '..OBBO..........',
+        '..OOO...........',
+        '................',
+        '................'
+      ],
+      dagger: [
+        '................',
+        '................',
+        '..........OOOOO.',
+        '.........OWPPCO.',
+        '........OWPPCO..',
+        '.......OWPPCO...',
+        '......OWPPCO....',
+        '....OOGPCCO.....',
+        '...OGPPGO.......',
+        '....OBBO........',
+        '...OOO..........',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................'
+      ],
+      staff: [
+        '...........OOOO.',
+        '..........OCCWO.',
+        '.........OCWWCO.',
+        '.........OCCCCO.',
+        '..........OOOO..',
+        '........OOGGO...',
+        '........OBBO....',
+        '.......OBBO.....',
+        '......OBBO......',
+        '.....OBBO.......',
+        '....OBBO........',
+        '...OBBO.........',
+        '..OBBO..........',
+        '..OOO...........',
+        '................',
+        '................'
+      ],
+      hammer: [
+        '.......OOOOOO...',
+        '......ORMMMMRO..',
+        '.....ORMWWWWMR0.',
+        '.....OMMMMMMMMO.',
+        '.....ORMMMMMMRO.',
+        '......OOBBBOOO..',
+        '.......OBBO.....',
+        '......OBBO......',
+        '.....OBBO.......',
+        '....OBBO........',
+        '...OBBO.........',
+        '..OBBO..........',
+        '..OOO...........',
+        '................',
+        '................',
+        '................'
+      ],
+      bow: [
+        '.....OOOO.......',
+        '....OGGGGO......',
+        '...OGG..WGO.....',
+        '..OGG...W.GO....',
+        '..OG....W..OO...',
+        '..OG....W..GO...',
+        '..OGG...W.GO....',
+        '...OGG..WGO.....',
+        '....OGGGGO......',
+        '.....OOOO.......',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................'
+      ]
+    };
+
+    function drawWeapon16(ctx, ox, oy, id, sc = 1) {
+      const pal = {
+        O: '#141013', '0': '#141013', W: '#ffffff', Y: '#ffd54a',
+        R: '#e03e52', G: '#44d66c', B: '#78472a', P: '#b554ff',
+        C: '#4deeea', M: '#8f9eb8'
+      };
+      const m = WEAPON_16[id] || WEAPON_16.sword;
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const c = pal[m[y][x]];
+          if (c) { ctx.fillStyle = c; ctx.fillRect((ox + x) * sc, (oy + y) * sc, sc, sc); }
+        }
+      }
+    }
+
+    // =========================================================================
+    // MONSTROS & BAÚ SOMBREADOS (24×24)
+    // =========================================================================
+    function drawSlime24(ctx, ox, oy, tick, sc = 1) {
+      const squash = Math.sin(tick * 0.14) * 1.5;
+      const rx = 9 + squash * 0.8;
+      const ry = 7 - squash * 0.7;
+      const cx = 12, cy = 15 + squash * 0.4;
+      const tones = ['#0f2617', '#1e572c', '#339445', '#5fd15c', '#a8f58e'];
+
+      ctx.fillStyle = 'rgba(10,12,18,0.5)';
+      ctx.fillRect((ox + 4) * sc, (oy + 21) * sc, 16 * sc, 2 * sc);
+
+      for (let y = 4; y < 23; y++) {
+        for (let x = 2; x < 22; x++) {
+          const d = Math.hypot((x - cx) / rx, (y - cy) / ry);
+          if (d > 1.05 || y > 21) continue;
+          let col = tones[2];
+          if (d > 0.88 || y === 21) col = tones[0];
+          else if (y < cy - 2 && x < cx + 2) col = tones[3];
+          else if (y > cy + 2) col = tones[1];
+          // Núcleo interno translúcido
+          if (Math.hypot(x - cx, y - cy - 1) < 2.6) col = '#143d22';
+          // Brilho especular
+          if ((x === 7 && y === 11) || (x === 8 && y === 10) || (x === 9 && y === 10)) col = '#e8ffde';
+          // Olhinhos
+          if ((x === 9 || x === 14) && (y === 14 || y === 15)) col = '#0d1410';
+          ctx.fillStyle = col;
+          ctx.fillRect((ox + x) * sc, (oy + y) * sc, sc, sc);
+        }
+      }
+    }
+
+    function drawSkeleton24(ctx, ox, oy, tick, sc = 1) {
+      const bob = Math.floor(tick / 15) % 2;
+      const p = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * sc, (oy + y) * sc, sc, sc); };
+      const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * sc, (oy + y) * sc, w * sc, h * sc); };
+      r(7, 22, 10, 2, 'rgba(10,12,18,0.5)');
+      // Crânio
+      r(7, 3 + bob, 10, 9, '#141013');
+      r(8, 4 + bob, 8, 7, '#cfd8e3');
+      r(9, 4 + bob, 5, 3, '#ffffff');
+      r(9, 7 + bob, 2, 2, '#141013'); p(10, 8 + bob, '#ff384c');
+      r(13, 7 + bob, 2, 2, '#141013'); p(14, 8 + bob, '#ff384c');
+      // Costelas + Escudo enferrujado
+      r(8, 12 + bob, 8, 7, '#141013');
+      r(9, 13 + bob, 6, 5, '#475569');
+      r(9, 13 + bob, 6, 1, '#e2e8f0');
+      r(9, 15 + bob, 6, 1, '#cbd5e1');
+      r(4, 13 + bob, 5, 7, '#292524'); r(5, 14 + bob, 3, 5, '#78716c');
+      // Pernas
+      r(9, 19, 2, 4, '#cbd5e1'); r(13, 19, 2, 4, '#94a3b8');
+    }
+
+    function drawChest24(ctx, ox, oy, open, rarity, sc = 1) {
+      const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * sc, (oy + y) * sc, w * sc, h * sc); };
+      r(3, 20, 18, 3, 'rgba(10,12,18,0.55)');
+      if (!open) {
+        r(4, 8, 16, 13, '#141013');
+        r(5, 9, 14, 11, '#7a4224');
+        r(5, 9, 14, 4, '#9e5c36');
+        r(5, 13, 14, 2, '#141013');
+        r(6, 9, 2, 11, '#8c99ad'); r(16, 9, 2, 11, '#8c99ad');
+        r(10, 12, 4, 4, '#ffd54a');
+      } else {
+        r(4, 3, 16, 7, '#141013');
+        r(5, 4, 14, 5, '#9e5c36');
+        r(4, 10, 16, 11, '#141013');
+        r(5, 10, 14, 3, rarity.base);
+        r(7, 10, 10, 2, rarity.hi);
+        r(5, 13, 14, 7, '#7a4224');
+        r(6, 13, 2, 7, '#8c99ad'); r(16, 13, 2, 7, '#8c99ad');
+        r(10, 13, 4, 3, '#ffd54a');
+      }
+    }
+
+    function drawLootGem24(ctx, ox, oy, rarity, tick, sc = 1) {
+      const dy = Math.round(Math.sin(tick * 0.1) * 1.5);
+      const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * sc, (oy + y + dy) * sc, w * sc, h * sc); };
+      r(8, 4, 8, 2, '#141013'); r(6, 6, 12, 10, '#141013'); r(8, 16, 8, 3, '#141013');
+      r(9, 5, 6, 2, rarity.hi);
+      r(7, 7, 10, 8, rarity.base);
+      r(8, 8, 3, 4, '#ffffff');
+      r(9, 15, 6, 3, rarity.sh);
+    }
+
+    // =========================================================================
+    // PALCO PRINCIPAL (60 FPS)
+    // =========================================================================
+    const stageCanvas = document.getElementById('stageCanvas');
+    const sCtx = stageCanvas.getContext('2d');
+
+    function triggerSkill() {
+      state.skillTimer = 32;
+      const w = state.weapon.id;
+      if (w === 'sword') {
+        state.projectiles.push({ t: 'wave', x: 146, y: 122, vx: 3.4, life: 30, c: '#ffd54a' });
+        state.shake = 2;
+      } else if (w === 'dagger') {
+        state.projectiles.push({ t: 'slash', x: 204, y: 118, life: 22, c: '#c96bff' });
+        state.shake = 2;
+      } else if (w === 'staff') {
+        state.projectiles.push({ t: 'bolt', x: 212, y: 16, life: 26, c: '#4deeea' });
+        state.shake = 3;
+      } else if (w === 'hammer') {
+        state.projectiles.push({ t: 'quake', x: 148, y: 144, vx: 2.4, life: 28, c: '#ff8a3d' });
+        state.shake = 5;
+      } else if (w === 'bow') {
+        for (let k = 0; k < 6; k++) {
+          state.projectiles.push({ t: 'arrow', x: 164 + k * 14, y: 46 - k * 10, vx: 1.5, vy: 3.5, life: 28, c: '#64f58d' });
+        }
+      }
+    }
+
+    function openChest() {
+      state.chestTimer = 64;
+      state.lastDrop = RARITIES[Math.floor(Math.random() * RARITIES.length)];
+      for (let i = 0; i < 16; i++) {
+        state.particles.push({
+          x: 260, y: 132,
+          vx: (Math.random() - 0.5) * 2.8,
+          vy: -1.6 - Math.random() * 2.4,
+          life: 36,
+          c: state.lastDrop.base
+        });
+      }
+    }
+
+    function renderStage() {
+      state.tick++;
+      if (state.tick % 50 === 0) {
+        state.gold += 8;
+        document.getElementById('goldReadout').textContent = 'Ouro da Base: ' + state.gold;
+      }
+
+      sCtx.imageSmoothingEnabled = false;
+      let sx = 0, sy = 0;
+      if (state.shake > 0) {
+        sx = Math.round((Math.random() - 0.5) * state.shake);
+        sy = Math.round((Math.random() - 0.5) * state.shake);
+        state.shake = Math.max(0, state.shake - 0.35);
+      }
+
+      sCtx.save();
+      sCtx.translate(sx, sy);
+      sCtx.drawImage(SCENE_BUFFERS[state.scene], 0, 0);
+
+      // Elementos animados específicos de cada cenário
+      if (state.scene === 'portal') {
+        // Olhos vermelhos piscando na caverna escura
+        if (Math.sin(state.tick * 0.04) > -0.6) {
+          sCtx.fillStyle = '#e0332a';
+          sCtx.fillRect(138, 96, 2, 2); sCtx.fillRect(144, 96, 2, 2);
+        }
+        if (Math.cos(state.tick * 0.03) > -0.4) {
+          sCtx.fillStyle = '#ff4938';
+          sCtx.fillRect(172, 88, 2, 2); sCtx.fillRect(178, 88, 2, 2);
+        }
+        // Chamas dos 2 braseiros
+        drawPixelFlame(sCtx, 90, 84, state.tick, 1);
+        drawPixelFlame(sCtx, 232, 84, state.tick, 7);
+      } else if (state.scene === 'bastion') {
+        // Arandela de fogo central + barril em chamas + fornalhas da forja
+        drawPixelFlame(sCtx, 160, 26, state.tick, 2);
+        drawPixelFlame(sCtx, 54, 126, state.tick, 5);
+        drawPixelFlame(sCtx, 232, 66, state.tick, 9);
+        drawPixelFlame(sCtx, 250, 66, state.tick, 12);
+        // Vagoneta levando pepitas de ouro nos trilhos
+        const cx = 68 + Math.round(Math.sin(state.tick * 0.045) * 18);
+        sCtx.fillStyle = '#141013'; sCtx.fillRect(cx, 100, 18, 11);
+        sCtx.fillStyle = '#7a442a'; sCtx.fillRect(cx + 1, 102, 16, 7);
+        sCtx.fillStyle = '#ffd54a'; sCtx.fillRect(cx + 4, 98, 10, 4);
+        sCtx.fillStyle = '#fff9c4'; sCtx.fillRect(cx + 6, 99, 3, 2);
+        // Moeda dourada subindo da Forja
+        const cy = state.tick % 55;
+        if (cy < 40) {
+          sCtx.fillStyle = '#ffd54a';
+          sCtx.fillRect(240, 88 - (cy >> 1), 5, 5);
+          sCtx.fillStyle = '#ffffff';
+          sCtx.fillRect(241, 89 - (cy >> 1), 2, 2);
+        }
+      } else if (state.scene === 'crypt') {
+        drawPixelFlame(sCtx, 160, 66, state.tick, 3);
+      }
+
+      // Herói 24x32 + Monstro + Baú
+      const blink = (state.tick % 175) > 168;
+      const mode = state.skillTimer > 0 ? 'attack' : state.anim;
+      if (state.skillTimer > 0) state.skillTimer--;
+      drawHero24x32(sCtx, 112, 122, state, state.tick, mode, blink, 1);
+
+      if (state.summonTimer > 0) {
+        sCtx.fillStyle = state.weapon.color;
+        sCtx.globalAlpha = state.summonTimer / 26;
+        sCtx.fillRect(110, 116, 28, 38);
+        sCtx.globalAlpha = 1;
+        state.summonTimer--;
+      }
+
+      if (state.scene === 'crypt') drawSkeleton24(sCtx, 198, 130, state.tick, 1);
+      else drawSlime24(sCtx, 198, 130, state.tick, 1);
+
+      if (state.chestTimer > 0) state.chestTimer--;
+      drawChest24(sCtx, 248, 132, state.chestTimer > 0, state.lastDrop, 1);
+      if (state.chestTimer > 0) {
+        sCtx.fillStyle = state.lastDrop.base;
+        sCtx.globalAlpha = 0.25;
+        sCtx.fillRect(252, 60, 16, 78);
+        sCtx.globalAlpha = 1;
+        sCtx.font = 'bold 9px monospace';
+        sCtx.fillText(state.lastDrop.name.toUpperCase() + '!', 240, 118);
+      }
+
+      // Projéteis & Skills 16-bit
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const pr = state.projectiles[i];
+        pr.x += pr.vx || 0; pr.y += pr.vy || 0; pr.life--;
+        sCtx.fillStyle = pr.c;
+        if (pr.t === 'wave') {
+          sCtx.fillRect(pr.x | 0, pr.y | 0, 5, 22);
+          sCtx.fillStyle = '#ffffff';
+          sCtx.fillRect((pr.x | 0) + 2, (pr.y | 0) + 4, 2, 14);
+        } else if (pr.t === 'slash') {
+          for (let k = 0; k < 18; k += 2) {
+            sCtx.fillRect(pr.x + k, pr.y + k, 4, 2);
+            sCtx.fillRect(pr.x + 18 - k, pr.y + k, 4, 2);
+          }
+        } else if (pr.t === 'bolt') {
+          let lx = pr.x;
+          for (let ly = pr.y; ly < 142; ly += 8) {
+            lx += (ly % 16 === 0 ? 5 : -5);
+            sCtx.fillRect(lx, ly, 4, 8);
+          }
+          sCtx.fillStyle = '#ffffff';
+          sCtx.fillRect(pr.x - 6, 138, 16, 4);
+        } else if (pr.t === 'quake') {
+          sCtx.fillRect(pr.x | 0, 146, 14, 5);
+          sCtx.fillStyle = '#ffd54a';
+          sCtx.fillRect((pr.x | 0) + 3, 142, 6, 4);
+        } else if (pr.t === 'arrow') {
+          sCtx.fillRect(pr.x | 0, pr.y | 0, 3, 9);
+          sCtx.fillStyle = '#ffffff';
+          sCtx.fillRect(pr.x | 0, (pr.y | 0) + 7, 3, 2);
+        }
+        if (pr.life <= 0) state.projectiles.splice(i, 1);
+      }
+
+      // Partículas pixeladas
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.12; pt.life--;
+        sCtx.fillStyle = pt.c;
+        sCtx.fillRect(pt.x | 0, pt.y | 0, 2, 2);
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      sCtx.restore();
+    }
+
+    // =========================================================================
+    // GALERIA DE SPRITES 24x24 & 16x16
+    // =========================================================================
+    const galleryItems = [
+      { name: 'Slime Abissal', sub: '24×24 Translúcido', size: 24, draw: (c, t) => drawSlime24(c, 0, 0, t, 1) },
+      { name: 'Esqueleto Cripta', sub: '24×24 Sombreado', size: 24, draw: (c, t) => drawSkeleton24(c, 0, 0, t, 1) },
+      { name: 'Baú de Dungeon', sub: '24×24 Animado', size: 24, draw: (c, t) => drawChest24(c, 0, 0, (Math.floor(t / 40) % 2) === 1, RARITIES[3], 1) },
+      ...WEAPONS.map(w => ({
+        name: w.name, sub: '16×16 Arma', size: 16,
+        draw: (c) => drawWeapon16(c, 0, 0, w.id, 1)
+      })),
+      ...RARITIES.map(r => ({
+        name: 'Gema ' + r.name, sub: '24×24 Drop', size: 24,
+        draw: (c, t) => drawLootGem24(c, 0, 0, r, t, 1)
+      }))
+    ];
+
+    const galleryGrid = document.getElementById('galleryGrid');
+    const galleryCanvases = galleryItems.map(item => {
+      const box = document.createElement('div');
+      box.className = 'gallery-item';
+      const cv = document.createElement('canvas');
+      cv.width = item.size; cv.height = item.size;
+      cv.style.width = '72px'; cv.style.height = '72px';
+      const n = document.createElement('div'); n.className = 'gallery-name'; n.textContent = item.name;
+      const s = document.createElement('div'); s.className = 'gallery-sub'; s.textContent = item.sub;
+      box.append(cv, n, s);
+      galleryGrid.appendChild(box);
+      return { cv, item };
+    });
+
+    // =========================================================================
+    // SPRITE SHEET TRANSPARENTE + EXPORTAÇÃO PNG
+    // =========================================================================
+    const sheetCanvas = document.getElementById('sheetCanvas');
+    const sheetCtx = sheetCanvas.getContext('2d');
+
+    function buildSheet() {
+      sheetCtx.imageSmoothingEnabled = false;
+      sheetCtx.clearRect(0, 0, 320, 128);
+      // Linha 0: Frames do Herói 24x32 em células 32x36
+      drawHero24x32(sheetCtx, 4, 2, state, 0, 'idle', false, 1);
+      drawHero24x32(sheetCtx, 36, 2, state, 18, 'idle', false, 1);
+      drawHero24x32(sheetCtx, 68, 2, state, 0, 'run', false, 1);
+      drawHero24x32(sheetCtx, 100, 2, state, 7, 'run', false, 1);
+      drawHero24x32(sheetCtx, 132, 2, state, 14, 'run', false, 1);
+      drawHero24x32(sheetCtx, 164, 2, state, 6, 'attack', false, 1);
+      drawHero24x32(sheetCtx, 196, 2, state, 0, 'idle', true, 1);
+
+      // Linha 1 (y=40): 5 Armas 16x16 + Baús 24x24
+      WEAPONS.forEach((w, i) => drawWeapon16(sheetCtx, i * 20 + 2, 42, w.id, 1));
+      drawChest24(sheetCtx, 110, 40, false, RARITIES[3], 1);
+      drawChest24(sheetCtx, 138, 40, true, RARITIES[3], 1);
+
+      // Linha 2 (y=72): Monstros 24x24 + 5 Gemas 24x24
+      drawSlime24(sheetCtx, 4, 72, 0, 1);
+      drawSlime24(sheetCtx, 32, 72, 12, 1);
+      drawSkeleton24(sheetCtx, 60, 72, 0, 1);
+      drawSkeleton24(sheetCtx, 88, 72, 15, 1);
+      RARITIES.forEach((r, i) => drawLootGem24(sheetCtx, 120 + i * 28, 72, r, 0, 1));
+    }
+
+    function downloadCanvas(canvas, filename, scale = 1) {
+      const out = document.createElement('canvas');
+      out.width = canvas.width * scale;
+      out.height = canvas.height * scale;
+      const oCtx = out.getContext('2d');
+      oCtx.imageSmoothingEnabled = false;
+      oCtx.drawImage(canvas, 0, 0, out.width, out.height);
+      const a = document.createElement('a');
+      a.download = filename;
+      a.href = out.toDataURL('image/png');
+      a.click();
+    }
+
+    // =========================================================================
+    // CONTROLES DA UI
+    // =========================================================================
+    function initUI() {
+      const makeSwatches = (id, list, getCol, onPick) => {
+        const el = document.getElementById(id);
+        list.forEach((item, i) => {
+          const b = document.createElement('button');
+          b.className = 'swatch' + (i === 0 ? ' active' : '');
+          b.style.background = getCol(item);
+          b.title = item.name;
+          b.onclick = () => { onPick(item); syncUI(); };
+          el.appendChild(b);
+        });
+      };
+
+      makeSwatches('skinSwatches', SKINS, s => s.base, s => { state.skin = s; });
+      makeSwatches('eyeSwatches', EYE_COLORS, e => e.base, e => { state.eyeColor = e; });
+      makeSwatches('hairColorSwatches', HAIR_COLORS, h => h.base, h => { state.hairColor = h; });
+
+      const hsEl = document.getElementById('hairStyleBtns');
+      HAIR_STYLES.forEach(hs => {
+        const b = document.createElement('button');
+        b.textContent = hs.name;
+        b.onclick = () => { state.hairStyle = hs.id; syncUI(); };
+        hsEl.appendChild(b);
+      });
+
+      const wEl = document.getElementById('weaponBtns');
+      WEAPONS.forEach(w => {
+        const b = document.createElement('button');
+        b.textContent = w.name;
+        b.onclick = () => { state.weapon = w; syncUI(); triggerSkill(); };
+        wEl.appendChild(b);
+      });
+
+      document.querySelectorAll('.scene-btn').forEach(b => {
+        b.onclick = () => { state.scene = b.dataset.scene; syncUI(); };
+      });
+      document.querySelectorAll('.gender-btn').forEach(b => {
+        b.onclick = () => { state.gender = b.dataset.gender; syncUI(); };
+      });
+      document.querySelectorAll('.anim-btn').forEach(b => {
+        b.onclick = () => {
+          state.anim = b.dataset.anim;
+          syncUI();
+          if (state.anim === 'attack') triggerSkill();
+        };
+      });
+
+      document.getElementById('btnSummon').onclick = () => {
+        const next = (WEAPONS.indexOf(state.weapon) + 1 + Math.floor(Math.random() * 4)) % WEAPONS.length;
+        state.weapon = WEAPONS[next];
+        state.summonTimer = 26;
+        syncUI();
+        triggerSkill();
+      };
+      document.getElementById('btnSkill').onclick = triggerSkill;
+      document.getElementById('btnChest').onclick = () => { triggerSkill(); openChest(); };
+
+      document.getElementById('btnRandomHero').onclick = () => {
+        state.gender = Math.random() < 0.5 ? 'male' : 'female';
+        state.skin = SKINS[Math.floor(Math.random() * SKINS.length)];
+        state.hairStyle = HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)].id;
+        state.hairColor = HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)];
+        state.eyeColor = EYE_COLORS[Math.floor(Math.random() * EYE_COLORS.length)];
+        state.weapon = WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
+        syncUI();
+        triggerSkill();
+      };
+
+      document.getElementById('btnExportScene').onclick = () =>
+        downloadCanvas(SCENE_BUFFERS[state.scene], `cenario_${state.scene}_320x192.png`, 1);
+      document.getElementById('btnExportSheet1x').onclick = () => {
+        buildSheet();
+        downloadCanvas(sheetCanvas, `pocket_bastion_16bit_${state.gender}_1x.png`, 1);
+      };
+      document.getElementById('btnExportSheet4x').onclick = () => {
+        buildSheet();
+        downloadCanvas(sheetCanvas, `pocket_bastion_16bit_${state.gender}_4x.png`, 4);
+      };
+    }
+
+    function syncUI() {
+      document.querySelectorAll('.scene-btn').forEach(b => b.classList.toggle('active', b.dataset.scene === state.scene));
+      document.querySelectorAll('.gender-btn').forEach(b => b.classList.toggle('active', b.dataset.gender === state.gender));
+      document.querySelectorAll('.anim-btn').forEach(b => b.classList.toggle('active', b.dataset.anim === state.anim));
+
+      [...document.getElementById('skinSwatches').children].forEach((b, i) => b.classList.toggle('active', SKINS[i] === state.skin));
+      [...document.getElementById('eyeSwatches').children].forEach((b, i) => b.classList.toggle('active', EYE_COLORS[i] === state.eyeColor));
+      [...document.getElementById('hairColorSwatches').children].forEach((b, i) => b.classList.toggle('active', HAIR_COLORS[i] === state.hairColor));
+      [...document.getElementById('hairStyleBtns').children].forEach((b, i) => b.classList.toggle('active', HAIR_STYLES[i].id === state.hairStyle));
+      [...document.getElementById('weaponBtns').children].forEach((b, i) => b.classList.toggle('active', WEAPONS[i] === state.weapon));
+
+      document.getElementById('hudStatus').textContent = `Arma: ${state.weapon.name} (${state.weapon.skill})`;
+      buildSheet();
+    }
+
+    initUI();
+    syncUI();
+
+    function loop() {
+      renderStage();
+      galleryCanvases.forEach(({ cv, item }) => {
+        const c = cv.getContext('2d');
+        c.imageSmoothingEnabled = false;
+        c.clearRect(0, 0, cv.width, cv.height);
+        item.draw(c, state.tick);
+      });
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
