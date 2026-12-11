@@ -44,13 +44,23 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 #spacer{position:relative}
 .hidden{display:none!important}
 /* HUD de recursos */
-.hud{position:absolute;left:0;right:0;top:0;padding:calc(14px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:6px;align-items:center;pointer-events:none;
+.hud{position:absolute;left:0;right:0;top:0;padding:calc(14px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:10px;align-items:center;pointer-events:none;
   background:linear-gradient(#000c,#0000)}
 .res{display:flex;align-items:center;gap:5px;background:#0d0a12e6;border:2px solid #2c2230;border-radius:20px;padding:3px 10px 3px 5px;font-weight:600;font-size:15px;pointer-events:auto;white-space:nowrap}
 .res canvas{width:18px;height:18px}
 .res small{color:#9be37c;font-size:12px;font-weight:500}
 .res.gold b{color:var(--gold)}.res.cry b{color:#8ff2f2}.res.sh b{color:#7ae495}
 .hud .sp{flex:1}
+.res.cfg{padding:3px 5px;font:inherit;color:inherit;cursor:pointer}
+.res.cfg canvas{width:22px;height:22px}
+.res.cfg:active{transform:translateY(1px)}
+.cfgrow{display:flex;align-items:center;gap:10px;margin-top:14px}
+.cfgrow>span{flex:0 0 78px;font-weight:700;font-size:15px}
+.cfgrow input[type=range]{flex:1;min-width:0;accent-color:#f6cf4a;height:26px}
+.cfgrow .tg{flex:0 0 96px;min-height:34px;font-size:13px}
+.cfgrow .tg[aria-pressed=false]{opacity:.8}
+.cfgnote{color:var(--mute);font-size:12px;margin:6px 0 0 88px}
+
 /* barra de navegação */
 .tabbar{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));height:72px;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;
   background:linear-gradient(#2a1d17,#1a120f);border-radius:16px;box-shadow:0 0 0 2px #0b0807,inset 0 0 0 2px #5c3f28,inset 0 3px 0 #7c5434,0 10px 30px #000a}
@@ -186,7 +196,7 @@ svg.up{width:12px;height:12px;flex:none}
 @media (prefers-reduced-motion:reduce){.sk.ready,.card.feat{animation:none}}
 
 /* molduras de pixel com bordas irregulares (geradas em canvas) */
-.fr-stone,.chip,.res,.goal{border:10px solid transparent;border-image:var(--fr-stone) 5 fill / 10px round;background:none!important;border-radius:0!important;image-rendering:pixelated}
+.fr-stone,.chip,.res{border:10px solid transparent;border-image:var(--fr-stone) 5 fill / 10px round;background:none!important;border-radius:0!important;image-rendering:pixelated}
 .fr-wood,.tabbar,.sheet,.mpanel,.hpanel,.spanel{border:12px solid transparent;border-image:var(--fr-wood) 6 fill / 12px round;border-radius:0!important;image-rendering:pixelated}
 .fr-moss,.party,.floorcard{border:10px solid transparent;border-image:var(--fr-moss) 5 fill / 10px round;background:none!important;border-radius:0!important;image-rendering:pixelated}
 .chip{padding:0 4px 1px;margin:-4px}
@@ -244,7 +254,11 @@ body:has(.sheet.on) .editlook{visibility:hidden}
 .tg[aria-pressed=true]{box-shadow:inset 0 0 0 2px #071a10,inset 0 0 0 3px #7ae495}
 .bubble{border-radius:0;clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))}
 /* objetivo atual */
-.goal{position:absolute;left:50%;transform:translateX(-50%);top:calc(50px + env(safe-area-inset-top));font-size:12px;color:#efe6d8;white-space:nowrap;pointer-events:auto;cursor:pointer;padding:0 6px;transition:opacity .3s}
+.goal{position:absolute;left:50%;transform:translateX(-50%);top:calc(68px + env(safe-area-inset-top));font-size:12.5px;color:#efe6d8;white-space:nowrap;pointer-events:auto;cursor:pointer;padding:4px 16px 5px 10px;transition:opacity .3s;display:flex;align-items:center;gap:7px;background:linear-gradient(#33273a,#211a27 55%,#18121c);border:2px solid #7a5a3a;border-radius:3px;box-shadow:0 0 0 2px #0b0810,inset 0 1px 0 #b08454,inset 0 -1px 0 #3e2c1e,inset 0 0 0 1px #0b081066,0 4px 10px #0008}
+.goal canvas{width:18px;height:18px;image-rendering:pixelated;flex:none}
+.goal::before,.goal::after{content:'';position:absolute;top:50%;width:4px;height:4px;background:#f6cf4a;box-shadow:0 0 0 1px #5e3d12,inset -1px -1px 0 #a86d14;transform:translateY(-50%) rotate(45deg)}
+.goal::before{left:-4px}.goal::after{right:-4px}
+.goal:active{transform:translateX(-50%) translateY(1px)}
 .goal b{color:var(--gold);font-weight:600}
 /* seleção de andar */
 .dsel{position:absolute;left:0;right:0;top:calc(52px + env(safe-area-inset-top));bottom:calc(104px + env(safe-area-inset-bottom));display:flex;flex-direction:column;padding:0 12px;gap:8px}
@@ -529,6 +543,7 @@ body.inrun .dctl{bottom:calc(12px + env(safe-area-inset-bottom))}
       <div class="sp"></div>
       <div class="res cry"><canvas data-ico="crystal" width="9" height="9"></canvas><b id="rCry">0</b></div>
       <div class="res sh"><canvas data-ico="shadow" width="9" height="9"></canvas><b id="rSh">0</b></div>
+      <button class="res cfg" id="cfgBtn" aria-label="Ajustes de som e vibração"><canvas data-ico="icoGear" width="12" height="12"></canvas></button>
     </div>
 
     <div class="goal hidden" id="goal"></div>
@@ -569,6 +584,7 @@ body.inrun .dctl{bottom:calc(12px + env(safe-area-inset-bottom))}
 </div>
 
 <script src="js/engine.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/game.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/sprites2.js"></script>

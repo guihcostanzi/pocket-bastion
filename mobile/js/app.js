@@ -79,7 +79,7 @@
     Object.keys(labels).forEach(id => {
       const o = labels[id], el = o.el, b = o.b, s = scale;
       b.style.transform = ''; b.style.left = 'auto'; b.style.right = 'auto';
-      if (id === 'castle') { el.style.left = (6 * s) + 'px'; el.style.top = (52 * s) + 'px'; b.style.right = (6 * s) + 'px'; b.style.top = (53 * s) + 'px'; return; }
+      if (id === 'castle') { el.style.left = (6 * s) + 'px'; el.style.top = (72 * s) + 'px'; b.style.right = (6 * s) + 'px'; b.style.top = (73 * s) + 'px'; return; }
       const r = Base.rooms.find(q => q.id === id), g = r.g;
       el.style.transform = '';
       if (id === 'gate') { b.style.left = (g.cx * s) + 'px'; b.style.transform = 'translateX(-50%)'; b.style.top = ((g.y1 - 34) * s) + 'px'; return; }
@@ -92,7 +92,7 @@
 
   // ---------- navegação ----------
   function setScreen(s) {
-    screen = s;
+    screen = s; if (s !== 'dungeon' || !document.body.classList.contains('inrun')) Sfx.music({ base: 'base', hero: 'base', shop: 'shop', market: 'shop', dungeon: 'dungeon' }[s]);
     $$('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === s));
     $$('.jump button').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === s));
     scroller.classList.toggle('hidden', s !== 'base');
@@ -120,7 +120,7 @@
   $$('.res').forEach(r => { r.setAttribute('role', 'button'); r.style.cursor = 'pointer'; });
   $$('.jump button').forEach(b => b.addEventListener('click', () => setScreen(b.dataset.go)));
   let hintT = 0, scrolledOnce = false;
-  function flashHint(txt) { const h = $('#hint'); h.textContent = txt; h.style.opacity = 1; clearTimeout(hintT); hintT = setTimeout(() => h.style.opacity = 0, 2400); }
+  function flashHint(txt) { if (/insuficiente|Sem tochas|Faltam/.test(txt)) { Sfx.play('deny'); Sfx.buzz(25); } const h = $('#hint'); h.textContent = txt; h.style.opacity = 1; clearTimeout(hintT); hintT = setTimeout(() => h.style.opacity = 0, 2400); }
   function ping() { if (screen !== 'market' && !$('.tab[data-tab=market] .dot')) { const d = document.createElement('span'); d.className = 'dot'; $('.tab[data-tab=market]').appendChild(d); } }
 
   // ---------- objetivo atual ----------
@@ -140,7 +140,7 @@
     return [`Desça a dungeon · Andar ${G.floors.unlocked}/100`, 'gate'];
   }
   let goalAct = null;
-  function updGoal() { const el = $('#goal'); if (screen !== 'base') { el.classList.add('hidden'); return; } const [t, a] = goal(); goalAct = a; const h = `<b>Objetivo:</b> ${esc(t)}`; if (el.innerHTML !== h) el.innerHTML = h; el.classList.remove('hidden'); }
+  function updGoal() { const el = $('#goal'); if (screen !== 'base') { el.classList.add('hidden'); return; } const [t, a] = goal(); goalAct = a; const h = `<b>Objetivo:</b> ${esc(t)}`; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = `<span>${h}</span>`; el.prepend(icon('icoScroll')); } el.classList.remove('hidden'); }
   $('#goal').addEventListener('click', () => goalAct === 'gate' ? setScreen('dungeon') : scrollToRoom(goalAct));
   function scrollToRoom(id) { const y = id === 'castle' ? 0 : (Base.rooms.find(r => r.id === id).y - 60) * scale; scroller.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
 
@@ -155,7 +155,7 @@
     const st = G.rooms[r.id];
     if (r.def.gate) return setScreen('dungeon');
     if (!st.dug) return openDig(r.id);
-    if (r.def.base && st.store >= 1) { Base.collect(r); return; }
+    if (r.def.base && st.store >= 1) { Base.collect(r); Sfx.play('coin'); Sfx.play('loot', { v: 0.6 }); Sfx.buzz(10); return; }
     act(r.id === 'shrine' ? 'summon' : r.id === 'alchemy' ? 'alch' : 'up', r.id, false);
   });
   function act(a, id, quick) {
@@ -193,14 +193,14 @@
       <div class="stat"><span>Produção</span><span><b>+${fmt(rate)}/s</b>${!bt && !maxed ? `<span class="ar">→</span><b>+${fmt(next)}/s</b>` : ''}</span></div>
       <div class="stat"><span>Armazena até</span><span>${fmt(Eco.cap(id))}</span></div>${extra}${low}`, 'room:' + id);
     const up = $('#doUp'); if (up) up.addEventListener('click', () => { if (roomUp(id)) openRoom(id); });
-    const b = $('#doBt'); if (b) b.addEventListener('click', () => { const req = d.bt[r.tier]; if (!Eco.has(req)) return; Eco.spend(req); r.tier++; Base.rebuildRoom(id); Base.upgradeFx(id, 'TIER ' + r.tier); save(); refreshLabels(); openRoom(id); });
+    const b = $('#doBt'); if (b) b.addEventListener('click', () => { const req = d.bt[r.tier]; if (!Eco.has(req)) return; Eco.spend(req); r.tier++; Base.rebuildRoom(id); Base.upgradeFx(id, 'TIER ' + r.tier); Sfx.play('legend'); Sfx.buzz([30, 40, 60]); save(); refreshLabels(); openRoom(id); });
     const g = $('#sheetBody [data-gate]'); if (g) g.addEventListener('click', () => setScreen('dungeon'));
   }
   function roomUp(id) {
     const r = G.rooms[id], c = Eco.cost(id);
     if (Eco.needsBt(id)) { openRoom(id); return false; }
     if (G.gold < c) { flashHint('Ouro insuficiente'); return false; }
-    G.gold -= c; r.lvl++; Base.upgradeFx(id, '+1');
+    G.gold -= c; r.lvl++; Base.upgradeFx(id, '+1'); Sfx.play('upgrade'); Sfx.buzz(15);
     if (id === 'tavern' && r.lvl % 6 === 0) Base.rebuildRoom(id);
     refreshLabels(); return true;
   }
@@ -214,7 +214,7 @@
     $('#doDig').addEventListener('click', () => {
       if (locked) { flashHint(Eco.lockTxt(d)); return; }
       if (G.gold < d.dig) { flashHint('Ouro insuficiente'); return; }
-      G.gold -= d.dig; G.rooms[id].dug = true; closeAll(); Base.digFx(id); save(); refreshLabels();
+      G.gold -= d.dig; G.rooms[id].dug = true; closeAll(); Base.digFx(id); Sfx.play('dig'); Sfx.buzz([25, 100, 25, 100, 25]); save(); refreshLabels();
       if (id === 'shrine') flashHint('Santuário aberto: toque em Invocar');
     });
   }
@@ -229,14 +229,14 @@
       <div class="stat"><span>Bônus de ouro</span><b>+${Math.round((Eco.castleMult() - 1) * 100)}%</b></div>
       <div class="stat"><span>Ouro offline até</span><span>${Eco.offlineCapH()}h</span></div>${low}`, 'castle');
     const b = $('#doCastle'); if (b) b.addEventListener('click', () => { if (castleUp()) openCastle(); });
-    const s = $('#doStage'); if (s) s.addEventListener('click', () => { if (!Eco.has(need)) return; Eco.spend(need); c.stage++; c.lvl++; Base.rebuildSurface(); Base.castleFx(CASTLE.stages[c.stage]); save(); refreshLabels(); openCastle(); });
+    const s = $('#doStage'); if (s) s.addEventListener('click', () => { if (!Eco.has(need)) return; Eco.spend(need); c.stage++; c.lvl++; Base.rebuildSurface(); Base.castleFx(CASTLE.stages[c.stage]); Sfx.play('legend'); Sfx.buzz([40, 40, 80]); save(); refreshLabels(); openCastle(); });
     const g = $('#sheetBody [data-gate]'); if (g) g.addEventListener('click', () => setScreen('dungeon'));
   }
   function castleUp() {
     const c = G.castle, cost = CASTLE.cost(c.lvl);
     if (c.lvl >= Eco.castleMax()) { openCastle(); return false; }
     if (G.gold < cost) { flashHint('Ouro insuficiente'); return false; }
-    G.gold -= cost; c.lvl++; Base.rebuildSurface(); Base.castleFx('NV ' + c.lvl); save(); refreshLabels(); return true;
+    G.gold -= cost; c.lvl++; Base.rebuildSurface(); Base.castleFx('NV ' + c.lvl); Sfx.play('upgrade'); Sfx.buzz(15); save(); refreshLabels(); return true;
   }
 
   // ---------- alquimia ----------
@@ -251,7 +251,7 @@
     const nx = RARS[ri(MATS[k].r) + 1], top = Math.min(5, Math.max(MATS[k].f + 1, FLOORS[G.floors.unlocked - 1].tier));
     let pool = Object.keys(MATS).filter(q => MATS[q].r === nx && MATS[q].f <= top); if (!pool.length) pool = Object.keys(MATS).filter(q => MATS[q].r === nx);
     const out = pool[Math.floor(Math.random() * pool.length)];
-    G.mats[k] -= 5; Eco.addMat(out, 1); save();
+    G.mats[k] -= 5; Eco.addMat(out, 1); save(); Sfx.play('magic'); Sfx.play('upgrade', { dl: 0.15 });
     App.ui.toast({ rar: RINFO[nx], name: MATS[out].n, ico: 'm_' + out, extra: 'Transmutado de 5× ' + MATS[k].n });
     openAlchemy();
   }
@@ -287,15 +287,15 @@
     }
     G.rooms.shrine.xp += n; G.stats.summons += n;
     sm.best = sm.res.reduce((a, b) => ri(b.r) > ri(a) ? b.r : a, 'common');
-    sm.phase = 'charge'; sm.t = 0; sm.shown = 0; $('#res10').innerHTML = '';
+    sm.phase = 'charge'; sm.t = 0; sm.shown = 0; $('#res10').innerHTML = ''; Sfx.play('charge'); Sfx.buzz([10, 60, 10, 60, 10, 60, 10]);
     summonMeta(); save(); refreshLabels();
   }
   $('#sum1').addEventListener('click', () => summon(1)); $('#sum10').addEventListener('click', () => summon(10));
   function summonStep() {
     sm.t++; sm.parts.update();
-    if (sm.phase === 'charge' && sm.t > 50) { sm.phase = 'burst'; sm.t = 0; for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, s = 0.6 + Math.random() * 2; sm.parts.emit({ x: 60, y: 58, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 40, col: k % 2 ? RINFO[sm.best].c : '#fff', drag: 0.96 }); } }
+    if (sm.phase === 'charge' && sm.t > 50) { sm.phase = 'burst'; sm.t = 0; Sfx.play('burst'); Sfx.buzz(ri(sm.best) >= 3 ? [60, 40, 60, 40, 200] : ri(sm.best) >= 2 ? [40, 40, 90] : 40); for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, s = 0.6 + Math.random() * 2; sm.parts.emit({ x: 60, y: 58, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 40, col: k % 2 ? RINFO[sm.best].c : '#fff', drag: 0.96 }); } }
     if (sm.phase === 'burst' && sm.t % 6 === 0 && sm.shown < sm.res.length) {
-      const it = sm.res[sm.shown++]; const d = document.createElement('div'); d.className = 'rc'; d.style.setProperty('--rc', RINFO[it.r].c); d.title = it.n + ' · ' + RINFO[it.r].n + (it.nw ? ' · nova' : ' · +estrela');
+      const it = sm.res[sm.shown++]; Sfx.play('reveal', { p: Math.pow(2, ri(it.r) * 3 / 12 + (sm.shown - 1) * 0.5 / 12) }); if (ri(it.r) >= 3) Sfx.play('legend'); const d = document.createElement('div'); d.className = 'rc'; d.style.setProperty('--rc', RINFO[it.r].c); d.title = it.n + ' · ' + RINFO[it.r].n + (it.nw ? ' · nova' : ' · +estrela');
       d.appendChild(icon(it.ico)); d.insertAdjacentHTML('beforeend', it.nw ? '<span class="nw">NOVA</span>' : `<span class="nw" style="background:#f6cf4a">${it.st ? '★'.repeat(it.st) : '+1'}</span>`); $('#res10').appendChild(d);
       if (sm.shown === sm.res.length) { sm.phase = 'done'; sm.t = 0; }
     }
@@ -341,7 +341,7 @@
       box.innerHTML = row('atk', 'icoSword', 'Ataque', s.atk, ns('atk').atk) + row('hp', 'icoPotion', 'Vida', s.hp, ns('hp').hp) + row('crit', 'icoKey', 'Crítico', Math.round(s.crit * 100) + '%', Math.round(ns('crit').crit * 100) + '%')
         + `<div class="sect">Arma equipada</div><div class="trn">${ih(wIco(s.w))}<div><b style="color:${RINFO[s.w.rar].c}">${esc(wName(s.w))} ${wStars(s.w.st)}</b><span>Dano ${fmt(s.dmg)} · habilidade: ${WEAPONS[s.w.type].skill}</span></div></div>
         <p class="desc">Bônus da Forja e da coleção (+1% ATK por arma diferente) já estão somados. ${G.buffs.some(b => b.id === 'fury') ? 'Tônico da Fúria ativo: +30% ATK.' : ''}</p>`;
-      box.querySelectorAll('[data-tr]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.tr, c = Eco.heroCost(k); if (G.gold < c) { flashHint('Ouro insuficiente'); return; } G.gold -= c; h[k]++; save(); renderHero(); }));
+      box.querySelectorAll('[data-tr]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.tr, c = Eco.heroCost(k); if (G.gold < c) { flashHint('Ouro insuficiente'); return; } G.gold -= c; h[k]++; Sfx.play('upgrade'); Sfx.buzz(12); save(); renderHero(); }));
     } else if (htab === 'weap') {
       const list = Object.keys(G.weapons).map(k => ({ key: k, w: Eco.weaponOf(k), n: G.weapons[k].n })).concat(G.cursed.map(c => ({ key: 'c:' + c.id, w: Eco.weaponOf('c:' + c.id), n: 1 })));
       list.sort((a, b) => ri(b.w.rar) - ri(a.w.rar) || (b.w.st - a.w.st));
@@ -349,14 +349,14 @@
       box.innerHTML = `<div class="eqbox" style="--rc:${cw.cursed ? '#7ae495' : RINFO[cw.rar].c}">${ih(wIco(cw))}<div><b>${esc(wName(cw))} <em>Nv ${cw.lv}</em></b><span class="rr">${RINFO[cw.rar].n} ${wStars(cw.st)} · dano ${fmt(s.dmg)}${wmax ? '' : ` → <i>${fmt(nx)}</i>`}</span><span class="spc">Especial: <b>${CW.skill}</b> · ${CW.sd}</span></div><button class="btn sm${G.gold >= wc && !wmax ? '' : ' no'}" id="wUp">${wmax ? 'Máx.' : upSvg + fmt(wc)}</button></div>
         <div class="sect">Arsenal</div><div class="wgrid">${list.map(o => { const W = WEAPONS[o.w.type]; return `<button class="wc" data-eq="${esc(o.key)}" aria-pressed="${G.equip === o.key}" style="--rc:${o.w.cursed ? '#7ae495' : RINFO[o.w.rar].c}">${ih(wIco(o.w))}<b>${esc(wName(o.w))}</b><span class="rr">${RINFO[o.w.rar].n} · Nv ${o.w.lv}${o.w.cursed ? ' · maldita' : ''} ${wStars(o.w.st)}</span><span class="st">${o.w.cursed ? esc(o.w.cursed.boon) : `Especial: ${W.skill}`}</span>${G.equip === o.key ? '<span class="eq">EQUIPADA</span>' : ''}</button>`; }).join('')}</div><p class="desc">Cada nível dá +10% de dano à arma e ao especial dela. Repetidas viram estrelas (+15% cada, até 5). Cada arma diferente dá +1% ATK.</p>`;
       box.querySelectorAll('[data-eq]').forEach(b => b.addEventListener('click', () => { G.equip = b.dataset.eq; save(); renderHero(); }));
-      $('#wUp').addEventListener('click', () => { if (wmax) return; if (G.gold < wc) { flashHint('Ouro insuficiente'); return; } G.gold -= wc; Eco.weaponUp(G.equip); save(); renderHero(); });
+      $('#wUp').addEventListener('click', () => { if (wmax) return; if (G.gold < wc) { flashHint('Ouro insuficiente'); return; } G.gold -= wc; Eco.weaponUp(G.equip); Sfx.play('upgrade'); Sfx.buzz(12); save(); renderHero(); });
     } else if (htab === 'merc') {
       const list = Object.keys(G.mercs).map(k => ({ key: k, m: Eco.mercOf(k), n: G.mercs[k].n })).sort((a, b) => ri(b.m.rar) - ri(a.m.rar));
       const cm = Eco.mercOf(G.merc), mc = Eco.mercUpCost(cm), mmax = cm.lv >= Eco.MMAX, md = Eco.mercDmg(cm), mn = Eco.mercDmg(Object.assign({}, cm, { lv: cm.lv + 1 }));
       box.innerHTML = `<div class="eqbox" style="--rc:${RINFO[cm.rar].c}">${ih(cm.M.spr + 'F')}<div><b>${cm.M.n} <em>Nv ${cm.lv}</em></b><span class="rr">${RINFO[cm.rar].n} ${wStars(cm.st)} · ${cm.M.role} · dano ${md}${mmax ? '' : ` → <i>${mn}</i>`}</span><span class="spc">Habilidade: <b>${cm.M.skill}</b> · ${cm.M.sd}</span></div><button class="btn sm${G.gold >= mc && !mmax ? '' : ' no'}" id="mUp">${mmax ? 'Máx.' : upSvg + fmt(mc)}</button></div>
         <div class="sect">Aliados</div><div class="wgrid">${list.map(o => `<button class="wc" data-mq="${o.key}" aria-pressed="${G.merc === o.key}" style="--rc:${RINFO[o.m.rar].c}">${ih(o.m.M.spr + 'F')}<b>${o.m.M.n}</b><span class="rr">${RINFO[o.m.rar].n} · Nv ${o.m.lv} ${wStars(o.m.st)}</span><span class="st">${o.m.M.skill}</span>${G.merc === o.key ? '<span class="eq">NO GRUPO</span>' : ''}</button>`).join('')}</div><p class="desc">Aliados começam fracos: treine-os com ouro. Invoque outros no Santuário, aba Mercenários.</p>`;
       box.querySelectorAll('[data-mq]').forEach(b => b.addEventListener('click', () => { G.merc = b.dataset.mq; save(); renderHero(); }));
-      $('#mUp').addEventListener('click', () => { if (mmax) return; if (G.gold < mc) { flashHint('Ouro insuficiente'); return; } G.gold -= mc; const x = G.mercs[G.merc]; x.lv = (x.lv || 1) + 1; save(); renderHero(); });
+      $('#mUp').addEventListener('click', () => { if (mmax) return; if (G.gold < mc) { flashHint('Ouro insuficiente'); return; } G.gold -= mc; const x = G.mercs[G.merc]; x.lv = (x.lv || 1) + 1; Sfx.play('upgrade'); Sfx.buzz(12); save(); renderHero(); });
     } else if (htab === 'shop') {
       const own = G.outfits || (G.outfits = ['base']), cur = G.hero.outfit || 'base', tierC = p => p === 0 ? '#aab4bd' : p < 50000 ? '#38bdf8' : p < 1e6 ? '#c084fc' : p < 5e6 ? '#fbbf24' : '#2dd4bf';
       box.innerHTML = `<p class="desc">Trajes mudam só a aparência. Os primeiros são acessíveis, os lendários custam uma fortuna.</p><div class="skgrid">${HERO_SKINS.map(k => { const has = own.includes(k.id), on = cur === k.id; return `<button class="skc" data-sk="${k.id}" aria-pressed="${on}" style="--rc:${tierC(k.price)}"><img alt="" src="${outfitPreview(k.id)}"><b>${k.n}</b><span>${on ? 'Vestindo' : has ? 'Vestir' : fmt(k.price) + ' ouro'}</span></button>`; }).join('')}</div><p class="desc" id="skd">${esc(skinDef(cur).d)}</p>`;
@@ -433,10 +433,10 @@
     $$('#slist [data-sk]').forEach(b => b.addEventListener('click', () => { shopSel = b.dataset.sk; buyArm = null; const y = $('#slist').scrollTop; renderShop(); $('#slist').scrollTop = y; }));
     $('#sAct').addEventListener('click', () => {
       if (on) return;
-      if (has) { G.hero.outfit = k.id; save(); renderShop(); flashHint('Vestindo: ' + k.n); return; }
+      if (has) { G.hero.outfit = k.id; Sfx.play('equip'); save(); renderShop(); flashHint('Vestindo: ' + k.n); return; }
       if (G.gold < k.price) { flashHint(`Faltam ${fmt(k.price - G.gold)} de ouro`); return; }
       if (!(buyArm === k.id && Date.now() - buyT < 2600)) { buyArm = k.id; buyT = Date.now(); renderShop(); setTimeout(() => { if (buyArm === k.id && screen === 'shop') { buyArm = null; renderShop(); } }, 2700); return; }
-      G.gold -= k.price; own.push(k.id); G.hero.outfit = k.id; buyArm = null; save(); renderShop(); ShopScene.burst(); flashHint(k.n + ' comprado!');
+      G.gold -= k.price; own.push(k.id); G.hero.outfit = k.id; buyArm = null; save(); renderShop(); ShopScene.burst(); Sfx.play('buy'); Sfx.buzz([20, 40, 40]); flashHint(k.n + ' comprado!');
     });
   }
   const ShopScene = (() => {
@@ -508,6 +508,20 @@
     $('#lDone').addEventListener('click', () => { closeAll(); renderHero(); });
   }
   $('#editLook').addEventListener('click', () => openLookEditor());
+  // ---------- ajustes de som e vibração ----------
+  function openSettings() {
+    const c = Sfx.cfg, tg = k => `<button class="tg" data-cf="${k}" aria-pressed="${!!c[k]}">${c[k] ? 'Ligado' : 'Desligado'}</button>`;
+    openSheet(`<h3 id="shTitle">Ajustes</h3><div class="lv">Som e vibração</div>
+      <div class="cfgrow"><span>Música</span><input type="range" min="0" max="1" step="0.05" value="${c.mv}" data-cv="mv" aria-label="Volume da música">${tg('music')}</div>
+      <div class="cfgrow"><span>Efeitos</span><input type="range" min="0" max="1" step="0.05" value="${c.sv}" data-cv="sv" aria-label="Volume dos efeitos">${tg('sfx')}</div>
+      <div class="cfgrow"><span>Vibração</span><div style="flex:1"></div>${tg('vib')}</div>
+      ${Sfx.canVib ? '' : '<p class="cfgnote">Este aparelho ou navegador não permite vibração. No celular Android ela funciona.</p>'}
+      <button class="btn" id="cfgOk" style="width:100%;margin-top:20px">Pronto</button>`, 'cfg');
+    $$('#sheetBody [data-cf]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.cf, v = !Sfx.cfg[k]; Sfx.set(k, v); b.setAttribute('aria-pressed', v); b.textContent = v ? 'Ligado' : 'Desligado'; if (v && k === 'vib') Sfx.buzz([30, 50, 30]); if (v && k === 'sfx') Sfx.play('coin'); Skin.scan(); }));
+    $$('#sheetBody [data-cv]').forEach(r => { r.addEventListener('input', () => Sfx.set(r.dataset.cv, +r.value)); r.addEventListener('change', () => { if (r.dataset.cv === 'sv') Sfx.play('coin'); }); });
+    $('#cfgOk').addEventListener('click', closeAll);
+  }
+  $('#cfgBtn').addEventListener('click', openSettings);
 
   // ---------- mercado negro rotativo ----------
   const OPEN_MS = 2 * 3600e3, CLOSED_MS = 3 * 3600e3;
@@ -587,7 +601,7 @@
     if (o.haggled) { hag.disabled = true; hag.textContent = 'Já barganhou'; }
     buy.addEventListener('click', () => {
       if (G.shadow < o.price) { say('Sem moedas, sem conversa. Volte da cripta.'); closeAll(); return; }
-      G.shadow -= o.price; o.stock--;
+      G.shadow -= o.price; o.stock--; Sfx.play('buy'); Sfx.buzz([20, 40, 40]);
       if (o.kind === 'cursed') { const id = 'c' + Date.now().toString(36); G.cursed.push({ id, type: o.type, rar: o.rar, name: o.name, atk: o.atk || 0, hp: o.hp || 0, crit: o.crit || 0, boon: o.boon, curse: o.curse }); App.ui.toast({ rar: RINFO[o.rar], name: o.name, ico: o.ico, extra: 'Equipe na aba Herói › Armas' }); }
       else if (o.kind === 'mat') Eco.addMat(o.k, o.q);
       else if (o.kind === 'scroll') G.scrolls += o.n;
@@ -609,7 +623,7 @@
     $('#dsel').classList.toggle('hidden', m !== 'select');
     $('#dres').classList.toggle('hidden', m !== 'result');
     $('.dtop').classList.toggle('hidden', m !== 'run'); $('#dctl').classList.toggle('hidden', m !== 'run'); resetInput();
-    document.body.classList.toggle('inrun', m === 'run');
+    document.body.classList.toggle('inrun', m === 'run'); if (m === 'result') Sfx.music('dungeon');
   }
   let lastFloor = 1;
   const TORCH_MAX = 5, TORCH_MS = 24 * 60e3; // 5 tochas, enche em 2h
@@ -696,7 +710,7 @@
       box.style.setProperty('--rc', '#99232a');
       box.innerHTML = `<h2 class="lose">${res.fled ? 'Fuga' : 'Derrota'}</h2><p class="tip">${res.fled ? 'Saiu' : 'Caiu'} na sala ${res.wave}/${res.of || 1} do Andar ${res.F.id}. Treine ATK e HP na aba Herói, invoque armas melhores ou suba a Forja.</p><div class="gain"><span>${ih('coin')}+${fmt(res.gold)} ouro guardado</span></div><div class="acts"><button class="btn dk" data-r="floors">Andares</button><button class="btn" data-r="hero">Herói</button></div>`;
     } else {
-      const rc = RINFO[res.chestR]; box.style.setProperty('--rc', rc.c);
+      const rc = RINFO[res.chestR]; box.style.setProperty('--rc', rc.c); Sfx.play('victory'); Sfx.buzz([40, 60, 40, 60, 120]);
       const msg = App.onBossWin();
       box.innerHTML = `<h2 class="win">${res.sweep ? 'Varredura' : 'Vitória!'}</h2><div class="stars">${stars(res.stars)}</div><div class="chestr" style="--rc:${rc.c}">Baú ${rc.n}${res.pity ? ' · garantido' : ''}${res.first ? ' · 1ª vitória' : ''}</div>
         <div class="items">${res.items.map(it => `<span class="it" style="--rc:${RINFO[it.r].c}">${ih('m_' + it.k)}${MATS[it.k].n} ×${it.n}</span>`).join('')}</div>

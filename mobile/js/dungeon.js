@@ -446,20 +446,21 @@ const Dungeon = (() => {
   function hit(e, v, crit, kb = 0) {
     if (!e || e.dead || e.alpha < 0.5) return;
     if (run && run.bless) v = Math.round(v * 1.2);
-    e.hp -= v; e.flash = 4; e.sq = 5; if (kb && !e.T.boss) e.kb = Math.max(e.kb, e.T.big ? kb * 0.4 : kb);
+    e.hp -= v; e.flash = 4; e.sq = 5; Sfx.play(crit ? 'crit' : 'hit'); if (crit) Sfx.buzz(12); if (kb && !e.T.boss) e.kb = Math.max(e.kb, e.T.big ? kb * 0.4 : kb);
     if (e.wind > 0 && (crit || kb >= 4) && !e.T.big) { e.wind = 0; e.cd = 50; }
     dmgText(e.x + (Math.random() - 0.5) * 8, e.y - e.oy * 2 - 4, v, crit);
     if (crit) { shake = Math.max(shake, 2.5); hitstop = Math.max(hitstop, 2); }
-    if (e.T.boss || e.guard) { App.ui.dungeonBoss(true, Math.max(0, e.hp / e.max), e.name); if (e.T.boss && !e.enraged && e.hp < e.max / 2) { e.enraged = true; say('FÚRIA!', '#ff6b5a'); shake = 6; } }
+    if (e.T.boss || e.guard) { App.ui.dungeonBoss(true, Math.max(0, e.hp / e.max), e.name); if (e.T.boss && !e.enraged && e.hp < e.max / 2) { e.enraged = true; say('FÚRIA!', '#ff6b5a'); shake = 6; Sfx.play('roar'); Sfx.buzz(90); } }
     if (e.hp <= 0) kill(e);
   }
   function kill(e) {
     e.dead = true; hitstop = Math.max(hitstop, e.T.big ? 8 : 3);
+    if (e.T.boss) { Sfx.play('bossDie'); Sfx.buzz([90, 50, 180]); } else { Sfx.play(e.T.big ? 'killBig' : 'kill'); if (e.T.big) Sfx.buzz(30); }
     const s = e.T.s(), ox = e.x - s.w / 2, oy = e.y - s.h;
     for (let i = 0; i < s.px.length; i += e.T.big ? 3 : 2) { const c = s.px[i]; if (!c) continue; const px = i % s.w, py = (i / s.w) | 0; parts.emit({ x: ox + px, y: oy + py, vx: (px - s.w / 2) * 0.09 + (Math.random() - 0.5) * 0.8, vy: -Math.random() * 2.2 - 0.3, g: 0.13, life: 22 + Math.random() * 22, col: `rgb(${c[0]},${c[1]},${c[2]})`, drag: 0.98, floor: e.y + (Math.random() - 0.5) * 8 }); }
     const n = e.T.boss ? 18 : e.T.big ? 8 : 3, gv = Math.max(1, Math.round(F.gold * (e.T.boss ? 8 : e.guard ? 4 : e.T.big ? 2 : 0.6)));
     for (let k = 0; k < n; k++) coins.push({ x: e.x, y: e.y - 6, vx: (Math.random() - 0.5) * 2.4, vy: -1.6 - Math.random() * 1.4, gy: e.y + (Math.random() - 0.5) * 10, t: 0, ph: k });
-    runGold += gv; App.addGold(gv);
+    runGold += gv; App.addGold(gv); Sfx.play('coin', { dl: 0.18 });
     if (e.T.boss || e.guard) {
       shake = 9; App.ui.dungeonBoss(false); eprojs.length = 0; zones = zones.filter(z => z.life > 1e8);
       enemies.forEach(o => { if (!o.dead && o !== e) { o.dead = true; parts.emit({ x: o.x, y: o.y - 8, vy: -1, life: 20, col: '#ffffff' }); } });
@@ -468,18 +469,18 @@ const Dungeon = (() => {
   }
   function damageHero(v, src, pierce) {
     if (phase === 'defeat' || phase === 'done' || phase === 'trans') return false;
-    if (hero.dashT > 0) { texts.push({ x: hero.x, y: hero.y - 30, v: 'ESQUIVA', t: 0, col: '#8ff2ff', vx: 0 }); return false; }
+    if (hero.dashT > 0) { texts.push({ x: hero.x, y: hero.y - 30, v: 'ESQUIVA', t: 0, col: '#8ff2ff', vx: 0 }); Sfx.play('dodge'); return false; }
     if (hero.inv > 0 && !pierce) return false;
-    if (hero.shield > 0) { const a = Math.min(hero.shield, v); hero.shield -= a; v -= a; if (!v) { dmgText(hero.x, hero.y - 30, 'BLOQ', false, '#8ff2ff'); return false; } }
-    hero.hp -= v; hero.flash = 4; if (!pierce) hero.inv = 20; dmgText(hero.x, hero.y - 30, v, false, '#ff6b5a'); shake = Math.max(shake, 2);
+    if (hero.shield > 0) { const a = Math.min(hero.shield, v); hero.shield -= a; v -= a; if (!v) { dmgText(hero.x, hero.y - 30, 'BLOQ', false, '#8ff2ff'); Sfx.play('block'); return false; } }
+    hero.hp -= v; hero.flash = 4; if (!pierce) hero.inv = 20; Sfx.play('hurt'); Sfx.buzz(35); dmgText(hero.x, hero.y - 30, v, false, '#ff6b5a'); shake = Math.max(shake, 2);
     if (src) { const dx = hero.x - src.x, dy = hero.y - src.y, d = Math.hypot(dx, dy) || 1; hero.vx += dx / d * 2.2; hero.vy += dy / d * 2.2; }
-    if (hero.hp <= 0) { hero.hp = 0; phase = 'defeat'; phaseT = 0; shake = 6; hitstop = 10; App.ui.dungeonBoss(false); App.ui.dungeonHp(0, 0); }
+    if (hero.hp <= 0) { hero.hp = 0; phase = 'defeat'; phaseT = 0; shake = 6; hitstop = 10; Sfx.music(null); Sfx.play('defeat'); Sfx.buzz([120, 60, 240]); App.ui.dungeonBoss(false); App.ui.dungeonHp(0, 0); }
     return true;
   }
   function dropChest(x, y) { chest = { x: clamp(x, 44, 196), y: clamp(y, FLOOR + 30, VH - 90) - 2, vy: -3.2, z: 20, open: false, t: 0 }; solve(chest, 9); phase = 'loot'; phaseT = 0; }
 
   // ---------- projéteis e zonas dos inimigos ----------
-  function shoot(x, y, a, sp, dmg, kind, o = {}) { eprojs.push(Object.assign({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg, col: PROJ_COL[kind] || '#ffffff', kind, life: 240, r: kind === 'arrow' ? 2 : 3 }, o)); }
+  function shoot(x, y, a, sp, dmg, kind, o = {}) { if (kind !== 'arrow' || !o.trap) Sfx.play('pew', { v: clamp(1 - Math.hypot(x - hero.x, y - hero.y) / 260, 0.25, 1) }); eprojs.push(Object.assign({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg, col: PROJ_COL[kind] || '#ffffff', kind, life: 240, r: kind === 'arrow' ? 2 : 3 }, o)); }
   function zone(x, y, rx, kind, life = 420, dmg = 0) { zones.push({ x, y, rx, ry: rx * 0.45, kind, life, t: 0, dmg }); }
 
   // ---------- poderes dos chefes ----------
@@ -532,6 +533,7 @@ const Dungeon = (() => {
   }
   function attack(tg) {
     const W2 = st.W, type = st.w.type, a = Math.atan2(ecy(tg) - (hero.y - 12), tg.x - hero.x); hero.cd = W2.cd; hero.aim = a; hero.face = Math.cos(a) < 0 ? -1 : 1;
+    Sfx.play(type === 'hammer' || type === 'axe' || type === 'scythe' ? 'heavy' : type === 'staff' || type === 'tome' ? 'magic' : type === 'bow' || type === 'crossbow' ? 'bow' : 'swing'); if (type === 'hammer') Sfx.buzz(14);
     if (type === 'sword') { swing(a - 1.5, a + 1.1, 10); later(4, () => { fx.push({ k: 'slash', x: hero.x, y: hero.y - 12, a, t: 0, col: W2.col, r: 18 }); alive().forEach(e => { if (Math.hypot(e.x - hero.x, ecy(e) - hero.y + 12) < W2.range + 16 + e.rad && angD(Math.atan2(ecy(e) - hero.y + 12, e.x - hero.x), a) < 1.3) { const [v, c] = roll(); hit(e, v, c, 3); } }); }); }
     else if (type === 'dagger') { hero.alt ^= 1; swing(a - 0.6, a + 0.3, 6); later(2, () => { if (Math.hypot(tg.x - hero.x, tg.y - hero.y) > W2.range + 28 + tg.rad) { fx.push({ k: 'stab', x: hero.x + Math.cos(a) * 14, y: hero.y - 12 + Math.sin(a) * 10, a, t: 0, col: W2.col }); return; } const [v, c] = roll(); hit(tg, v, c, 1); fx.push({ k: 'stab', x: tg.x, y: ecy(tg), a, t: 0, col: W2.col }); }); }
     else if (type === 'hammer') { swing(a - 2.5, a + 0.15, 16); later(12, () => { const ix = hero.x + Math.cos(a) * 16, iy = hero.y - 4 + Math.sin(a) * 12; shake = Math.max(shake, 3.5); hitstop = Math.max(hitstop, 2); fx.push({ k: 'ring', x: ix, y: iy, t: 0, r: W2.aoe + 6, col: '#ffc043' }); for (let k = 0; k < 14; k++) parts.emit({ x: ix + (Math.random() - 0.5) * 12, y: iy, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.8, g: 0.12, life: 22, col: '#8a806b' }); alive().forEach(e => { if (Math.hypot(e.x - ix, e.y - iy) < W2.aoe + 12 + e.rad) { const [v, c] = roll(); hit(e, v, c, 4); } }); }); }
@@ -581,15 +583,15 @@ const Dungeon = (() => {
     else if (id === 'scout') merc.triple = 240;
     else heal(Math.min(0.35, 0.1 + 0.006 * merc.lv));
   }
-  function heal(k) { const v = Math.round(hero.max * k); hero.hp = Math.min(hero.max, hero.hp + v); dmgText(hero.x, hero.y - 34, '+' + v, false, '#7ae495'); for (let q = 0; q < 24; q++) parts.emit({ x: hero.x + (Math.random() - 0.5) * 18, y: hero.y - Math.random() * 20, vy: -0.6 - Math.random() * 0.6, life: 36, col: q % 2 ? '#7ae495' : '#d4ffe0' }); fx.push({ k: 'ring', x: hero.x, y: hero.y, t: 0, r: 26, col: '#7ae495' }); }
+  function heal(k) { Sfx.play('heal'); const v = Math.round(hero.max * k); hero.hp = Math.min(hero.max, hero.hp + v); dmgText(hero.x, hero.y - 34, '+' + v, false, '#7ae495'); for (let q = 0; q < 24; q++) parts.emit({ x: hero.x + (Math.random() - 0.5) * 18, y: hero.y - Math.random() * 20, vy: -0.6 - Math.random() * 0.6, life: 36, col: q % 2 ? '#7ae495' : '#d4ffe0' }); fx.push({ k: 'ring', x: hero.x, y: hero.y, t: 0, r: 26, col: '#7ae495' }); }
   function useSkill(i) {
     const s = skills[i]; if (!s || s.cd > 0 || phase !== 'fight' || !alive().length) return false;
-    s.cd = s.max; if (i === 0) weaponSkill(); else mercSkill(); return true;
+    s.cd = s.max; Sfx.play(i === 0 ? 'skill' : 'skill2'); Sfx.buzz(20); if (i === 0) weaponSkill(); else mercSkill(); return true;
   }
   function dash() {
     if (hero.dashCd > 0 || hero.dashT > 0 || !canAct()) return;
     const mv = Math.hypot(input.x, input.y), a = mv > 0.2 ? Math.atan2(input.y, input.x) : hero.dir;
-    hero.dashT = 11; hero.dashCd = DASH_CD; hero.vx = Math.cos(a) * 3.4; hero.vy = Math.sin(a) * 3.4; hero.dir = a;
+    hero.dashT = 11; hero.dashCd = DASH_CD; Sfx.play('dash'); Sfx.buzz(8); hero.vx = Math.cos(a) * 3.4; hero.vy = Math.sin(a) * 3.4; hero.dir = a;
     for (let k = 0; k < 8; k++) parts.emit({ x: hero.x + (Math.random() - 0.5) * 8, y: hero.y, vx: -hero.vx * 0.2, vy: -Math.random() * 0.6, life: 16, col: '#8a806b' });
   }
 
@@ -658,6 +660,7 @@ const Dungeon = (() => {
     if (t.k === 'fire') return c < t.per - 62 ? [0, c] : c < t.per - 38 ? [1, c] : [2, c];
     return [c >= t.per - 34 ? 1 : 0, c];
   }
+  const trapVol = (x, y) => clamp(1.15 - Math.hypot(x - hero.x, y - hero.y) / 150, 0, 1);
   function updTraps() {
     if (!traps.length || !canAct()) return;
     trapT++; const armed = trapT > 70;
@@ -672,10 +675,12 @@ const Dungeon = (() => {
       }
       const [ph, c] = trapState(t);
       if (t.k === 'dart') {
-        if (armed && c === t.per - 1) { shoot(t.x + t.side * -4, t.y - 10, t.side < 0 ? 0 : Math.PI, 2.8, trapDmg('dart'), 'arrow'); parts.emit({ x: t.x, y: t.y - 10, vx: -t.side, vy: 0, life: 10, col: '#9a907a' }); }
+        if (armed && c === t.per - 1) { shoot(t.x + t.side * -4, t.y - 10, t.side < 0 ? 0 : Math.PI, 2.8, trapDmg('dart'), 'arrow', { trap: 1 }); Sfx.play('dart', { v: Math.max(0.35, trapVol(t.x, t.y)) }); parts.emit({ x: t.x, y: t.y - 10, vx: -t.side, vy: 0, life: 10, col: '#9a907a' }); }
         continue;
       }
       if (ph === 0) t.hitE.clear();
+      if (armed && t.k === 'spikes' && c === t.per - 26) Sfx.play('spike', { v: trapVol(t.x, t.y) });
+      if (armed && t.k === 'fire' && c === t.per - 38) Sfx.play('fire', { v: trapVol(t.x, t.y) });
       if (t.k === 'fire' && ph === 1 && tick % 4 === 0) parts.emit({ x: t.x + (Math.random() - 0.5) * 8, y: t.y - 2, vx: (Math.random() - 0.5) * 0.4, vy: -0.6 - Math.random() * 0.6, life: 22, col: tick % 8 ? '#5a4a50' : (FIRE_COL[biome] || ['', '#ffc043'])[1] });
       if (t.k === 'fire' && ph === 2 && tick % 2 === 0) parts.emit({ x: t.x + (Math.random() - 0.5) * 8, y: t.y - 6 - Math.random() * 20, vx: (Math.random() - 0.5) * 0.8, vy: -1.2 - Math.random(), life: 18, col: (FIRE_COL[biome] || ['#fffbe8', '#ffc043', '#f58a1f'])[Math.floor(Math.random() * 3)] });
       if (ph !== 2 || !armed) continue;
@@ -745,7 +750,7 @@ const Dungeon = (() => {
     else if (type === 'boss') { const b = mk('boss', W / 2, FLOOR + 96, BOSS_KIT[biome].hp); b.name = F.boss; b.pi = 0; b.patCd = 120; enemies.push(b); shake = 5; App.ui.dungeonBoss(true, 1, F.boss); }
     else if (type === 'treasure') { const q = openSpot(0.42); mini = { x: q[0], y: q[1], open: false, t: 0 }; if (Math.random() < 0.5) for (let k = 0; k < 2; k++) spawnAt(pick()); }
     else if (type === 'shrine') { const q = openSpot(0.45); fount = { x: q[0], y: q[1], used: false }; obst.push({ x: fount.x, y: fount.y, r: 10 }); }
-    placeTraps(type);
+    placeTraps(type); Sfx.music(type === 'boss' ? 'boss' : 'dungeon'); if (type === 'boss') { Sfx.play('roar', { dl: 0.4 }); Sfx.buzz(80); }
     say(type === 'boss' ? F.boss : ROOM_NAME[type] + (type === 'fight' ? ` ${i + 1}/${run.rooms.length}` : ''), type === 'boss' ? BOSSART[biome].col : type === 'ambush' ? '#ff6b5a' : '#ffe98f', type === 'boss');
     App.ui.dungeonRoom(i, run.rooms, F);
   }
@@ -771,7 +776,7 @@ const Dungeon = (() => {
   function roomClear() {
     if (room.waves > 0) { room.t++; if (room.t > 50) { room.t = 0; room.waves--; spawnWave(); say('Mais inimigos!', '#ff6b5a'); } return; }
     if (run.idx >= run.rooms.length - 1) return; // a sala final termina com o baú
-    phase = 'door'; phaseT = 0; const v = Math.round(hero.max * 0.1); hero.hp = Math.min(hero.max, hero.hp + v); dmgText(hero.x, hero.y - 34, '+' + v, false, '#7ae495');
+    phase = 'door'; phaseT = 0; Sfx.play('clear'); const v = Math.round(hero.max * 0.1); hero.hp = Math.min(hero.max, hero.hp + v); dmgText(hero.x, hero.y - 34, '+' + v, false, '#7ae495');
   }
 
   function update() {
@@ -795,7 +800,7 @@ const Dungeon = (() => {
       else if (!enemies.some(e => !e.dead)) roomClear();
     } else if (phase === 'door') {
       phaseT++;
-      if (Math.abs(hero.x - doorX) < 16 && hero.y < FLOOR + 26) { phase = 'trans'; phaseT = 0; }
+      if (Math.abs(hero.x - doorX) < 16 && hero.y < FLOOR + 26) { phase = 'trans'; phaseT = 0; Sfx.play('door'); }
     } else if (phase === 'loot') {
       phaseT++;
       if (chest) {
@@ -826,7 +831,7 @@ const Dungeon = (() => {
     else if (!W2.melee) hero.wang = lerp(hero.wang, st.w.type === 'staff' || st.w.type === 'tome' ? -1.75 : hero.aim, 0.25);
     else hero.wang = lerp(hero.wang, -1.1 + Math.sin(tick / 24) * 0.06, 0.2);
     // baú pequeno e fonte
-    if (mini && !mini.open && Math.hypot(hero.x - mini.x, hero.y - mini.y) < 18) { mini.open = true; const g = Math.round(F.gold * 8); runGold += g; App.addGold(g); const d = Eco.dropMat(F, Eco.rollRar(F.rates)); Eco.addMat(d.k, 1); const it = run.items.find(i => i.k === d.k); if (it) it.n++; else run.items.push({ k: d.k, n: 1, r: d.r }); dmgText(mini.x, mini.y - 24, '+' + fmt(g), true, '#ffd23a'); texts.push({ x: mini.x, y: mini.y - 36, v: MATS[d.k].n.toUpperCase(), t: 0, col: RINFO[d.r].c, vx: 0 }); for (let k = 0; k < 30; k++) parts.emit({ x: mini.x, y: mini.y - 8, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2.5, g: 0.08, life: 40, col: k % 2 ? '#ffd23a' : '#fff2b0' }); }
+    if (mini && !mini.open && Math.hypot(hero.x - mini.x, hero.y - mini.y) < 18) { mini.open = true; Sfx.play('loot'); Sfx.buzz(20); const g = Math.round(F.gold * 8); runGold += g; App.addGold(g); const d = Eco.dropMat(F, Eco.rollRar(F.rates)); Eco.addMat(d.k, 1); const it = run.items.find(i => i.k === d.k); if (it) it.n++; else run.items.push({ k: d.k, n: 1, r: d.r }); dmgText(mini.x, mini.y - 24, '+' + fmt(g), true, '#ffd23a'); texts.push({ x: mini.x, y: mini.y - 36, v: MATS[d.k].n.toUpperCase(), t: 0, col: RINFO[d.r].c, vx: 0 }); for (let k = 0; k < 30; k++) parts.emit({ x: mini.x, y: mini.y - 8, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2.5, g: 0.08, life: 40, col: k % 2 ? '#ffd23a' : '#fff2b0' }); }
     if (fount && !fount.used && Math.hypot(hero.x - fount.x, hero.y - fount.y) < 24) { fount.used = true; heal(0.5); run.bless = 1; say('Bênção: dano +20', '#7ae495'); }
     App.ui.dungeonHp(hero.hp / hero.max, hero.shield / hero.max);
     // mercenário
@@ -897,7 +902,7 @@ const Dungeon = (() => {
   }
   function splash(p, t) { fx.push({ k: 'ring', x: t.x, y: t.y - 4, t: 0, r: p.aoe + 4, col: p.fire ? '#ff8a3d' : '#4deeea' }); alive().forEach(o => { if (o !== t && Math.hypot(o.x - t.x, o.y - t.y) < p.aoe + 6 + o.rad) hit(o, Math.round(p.v * 0.5), false, 1); }); }
   function openChest() {
-    chest.open = true; chest.ot = 0; shake = 6; hitstop = 4;
+    chest.open = true; chest.ot = 0; shake = 6; hitstop = 4; Sfx.play('chest'); Sfx.buzz([30, 40, 70]);
     const stars = hero.hp / hero.max >= 0.7 ? 3 : hero.hp / hero.max >= 0.4 ? 2 : 1;
     const res = rewards(F, stars, false); res.win = true; res.F = F; chest.res = res; chest.c = RINFO[res.chestR].c;
     for (let k = 0; k < 70; k++) { const a = Math.random() * 6.28, s = 0.8 + Math.random() * 2.4; parts.emit({ x: chest.x, y: chest.y - 8, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.2, g: 0.06, life: 40 + Math.random() * 30, col: k % 3 ? chest.c : '#ffffff', drag: 0.97 }); }
