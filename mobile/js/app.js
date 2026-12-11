@@ -19,8 +19,8 @@
   const mercIco = { archer: 'icoBow', scout: 'icoDagger', sentinel: 'icoPotion' };
   const BIOC = { moss: '#36b061', mine: '#dba223', ice: '#55d8e3', lava: '#ff8a3d', void: '#a96ef0' };
   const CNAMES = { sword: 'Lâmina do Eclipse', dagger: 'Presas da Viúva', staff: 'Cajado do Vazio', hammer: 'Malho do Juízo', bow: 'Arco Sangrento', spear: 'Lança da Agonia', axe: 'Machado do Carrasco', scythe: 'Foice da Peste', crossbow: 'Besta Funesta', tome: 'Grimório Profano' };
-  const wIco = w => w.cursed && w.type === 'sword' ? 'icoEclipse' : WEAPONS[w.type].ico;
-  const wName = w => w.cursed ? w.cursed.name : WEAPONS[w.type].n;
+  const wIco = w => w.cursed ? (w.type === 'sword' ? 'icoEclipse' : WEAPONS[w.type].ico) : SP['w_' + w.type + '_' + w.rar] ? 'w_' + w.type + '_' + w.rar : WEAPONS[w.type].ico;
+  const wName = w => w.cursed ? w.cursed.name : (wCat(w.type + ':' + w.rar) || WEAPONS[w.type]).n;
 
   // ---------- estado global exposto às cenas ----------
   let runLoot = 0;
@@ -92,7 +92,7 @@
 
   // ---------- navegação ----------
   function setScreen(s) {
-    screen = s; if (s !== 'dungeon' || !document.body.classList.contains('inrun')) Sfx.music({ base: 'base', hero: 'base', shop: 'shop', market: 'shop', dungeon: 'dungeon' }[s]);
+    screen = s; if (!document.body.classList.contains('inrun')) Sfx.music('town'); // a mesma trilha em todas as telas; só a corrida na dungeon troca
     $$('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === s));
     $$('.jump button').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === s));
     scroller.classList.toggle('hidden', s !== 'base');
@@ -281,7 +281,7 @@
       if (n === 10 && k === 9 && !sm.res.some(x => ri(x.r) >= 1) && r === 'common') r = 'rare';
       if (ri(r) >= 2) G.pity = 50;
       let it;
-      if (banner === 'weapons') { const wt = Object.keys(WEAPONS), t = wt[Math.floor(Math.random() * wt.length)], key = t + ':' + r, nw = Eco.addWeapon(key); it = { r, n: WEAPONS[t].n, ico: WEAPONS[t].ico, nw, st: G.weapons[key].st }; }
+      if (banner === 'weapons') { const key = Eco.rollWeapon(r), t = key.split(':')[0], nw = Eco.addWeapon(key); it = { r, n: WCAT[key].n, ico: 'w_' + t + '_' + r, nw, st: G.weapons[key].st }; }
       else { const t = Object.keys(MERCS)[Math.floor(Math.random() * 3)], key = t + ':' + r, nw = Eco.addMerc(key); it = { r, n: MERCS[t].n, ico: MERCS[t].spr + 'F', nw, st: G.mercs[key].st }; }
       sm.res.push(it);
     }
@@ -347,7 +347,7 @@
       list.sort((a, b) => ri(b.w.rar) - ri(a.w.rar) || (b.w.st - a.w.st));
       const cw = s.w, CW = WEAPONS[cw.type], wc = Eco.weaponUpCost(cw), wmax = cw.lv >= Eco.WMAX, nx = (() => { cw.lv++; const v = Math.round(s.atk * Eco.weaponMult(cw)); cw.lv--; return v; })();
       box.innerHTML = `<div class="eqbox" style="--rc:${cw.cursed ? '#7ae495' : RINFO[cw.rar].c}">${ih(wIco(cw))}<div><b>${esc(wName(cw))} <em>Nv ${cw.lv}</em></b><span class="rr">${RINFO[cw.rar].n} ${wStars(cw.st)} · dano ${fmt(s.dmg)}${wmax ? '' : ` → <i>${fmt(nx)}</i>`}</span><span class="spc">Especial: <b>${CW.skill}</b> · ${CW.sd}</span></div><button class="btn sm${G.gold >= wc && !wmax ? '' : ' no'}" id="wUp">${wmax ? 'Máx.' : upSvg + fmt(wc)}</button></div>
-        <div class="sect">Arsenal</div><div class="wgrid">${list.map(o => { const W = WEAPONS[o.w.type]; return `<button class="wc" data-eq="${esc(o.key)}" aria-pressed="${G.equip === o.key}" style="--rc:${o.w.cursed ? '#7ae495' : RINFO[o.w.rar].c}">${ih(wIco(o.w))}<b>${esc(wName(o.w))}</b><span class="rr">${RINFO[o.w.rar].n} · Nv ${o.w.lv}${o.w.cursed ? ' · maldita' : ''} ${wStars(o.w.st)}</span><span class="st">${o.w.cursed ? esc(o.w.cursed.boon) : `Especial: ${W.skill}`}</span>${G.equip === o.key ? '<span class="eq">EQUIPADA</span>' : ''}</button>`; }).join('')}</div><p class="desc">Cada nível dá +10% de dano à arma e ao especial dela. Repetidas viram estrelas (+15% cada, até 5). Cada arma diferente dá +1% ATK.</p>`;
+        <div class="sect">Arsenal</div><div class="wgrid">${list.map(o => { const W = WEAPONS[o.w.type]; return `<button class="wc" data-eq="${esc(o.key)}" aria-pressed="${G.equip === o.key}" style="--rc:${o.w.cursed ? '#7ae495' : RINFO[o.w.rar].c}">${ih(wIco(o.w))}<b>${esc(wName(o.w))}</b><span class="rr">${RINFO[o.w.rar].n} · Nv ${o.w.lv}${o.w.cursed ? ' · maldita' : ''} ${wStars(o.w.st)}</span><span class="st">${o.w.cursed ? esc(o.w.cursed.boon) : `Especial: ${W.skill}`}</span>${G.equip === o.key ? '<span class="eq">EQUIPADA</span>' : ''}</button>`; }).join('')}</div><p class="desc">Cada nível dá +10% de dano à arma e ao especial dela. Cada arma existe em uma raridade só; invocar de novo a mesma dá estrelas (+15% cada, até 5). Cada arma diferente dá +1% ATK.</p>`;
       box.querySelectorAll('[data-eq]').forEach(b => b.addEventListener('click', () => { G.equip = b.dataset.eq; save(); renderHero(); }));
       $('#wUp').addEventListener('click', () => { if (wmax) return; if (G.gold < wc) { flashHint('Ouro insuficiente'); return; } G.gold -= wc; Eco.weaponUp(G.equip); Sfx.play('upgrade'); Sfx.buzz(12); save(); renderHero(); });
     } else if (htab === 'merc') {
@@ -404,7 +404,7 @@
       ctx.save(); ctx.translate(188, 126 + Math.sin(t / 22) * 4); ctx.scale(3, 3); drawWeapon(ctx, wIco(st.w), 0, 0, -1.15 + Math.sin(t / 40) * 0.12); ctx.restore();
       if (t % 4 === 0) parts.emit({ x: 176 + Math.random() * 24, y: 140 + Math.random() * 10, vy: -0.4 - Math.random() * 0.4, life: 40, col: rcol });
       L.clear([0.22, 0.2, 0.28]);
-      L.add(120, 100, 120, LC.warm, 1.05); L.add(60, 150, 60, LC.warm, 0.6); L.add(188, 122, 56, hex(rcol).map(v => v / 255 + 0.1), 0.9); L.add(40, 70, 60, LC.fire, 0.7); L.add(200, 70, 60, LC.fire, 0.7);
+      L.add(120, 100, 120, LC.warm, 1.05); L.add(60, 150, 60, LC.warm, 0.6); L.add(188, 122, 56, hex(rcol).map(v => v / 255 * 0.45 + 0.62), 0.9); L.add(40, 70, 60, LC.fire, 0.7); L.add(200, 70, 60, LC.fire, 0.7);
       const im = ctx.getImageData(0, 0, W, vh); L.apply(im, im); ctx.putImageData(im, 0, 0);
       flame(ctx, 40, 74, t, 1, R.fire, 1); flame(ctx, 200, 74, t, 1, R.fire, 2);
       [[38, 76], [198, 76]].forEach(([x, y]) => { ctx.fillStyle = '#2b1a10'; ctx.fillRect(x, y, 3, 8); });
@@ -566,7 +566,7 @@
         box.appendChild(b);
       });
     } else if (mtab === 'sell') {
-      const dupes = Object.keys(G.weapons).filter(k => G.weapons[k].n > 1).map(k => ({ k, kind: 'w', n: G.weapons[k].n, ico: WEAPONS[k.split(':')[0]].ico, name: WEAPONS[k.split(':')[0]].n, r: k.split(':')[1] }))
+      const dupes = Object.keys(G.weapons).filter(k => G.weapons[k].n > 1).map(k => ({ k, kind: 'w', n: G.weapons[k].n, ico: wIco(Eco.weaponOf(k)), name: wName(Eco.weaponOf(k)), r: k.split(':')[1] }))
         .concat(Object.keys(G.mercs).filter(k => G.mercs[k].n > 1).map(k => ({ k, kind: 'm', n: G.mercs[k].n, ico: mercIco[k.split(':')[0]], name: MERCS[k.split(':')[0]].n, r: k.split(':')[1] })));
       if (!dupes.length) box.innerHTML = '<div class="closed">Nada repetido para vender. Cada cópia vendida tira uma estrela da arma.</div>';
       dupes.forEach(o => {
@@ -623,10 +623,11 @@
     $('#dsel').classList.toggle('hidden', m !== 'select');
     $('#dres').classList.toggle('hidden', m !== 'result');
     $('.dtop').classList.toggle('hidden', m !== 'run'); $('#dctl').classList.toggle('hidden', m !== 'run'); resetInput();
-    document.body.classList.toggle('inrun', m === 'run'); if (m === 'result') Sfx.music('dungeon');
+    document.body.classList.toggle('inrun', m === 'run'); if (m === 'result') Sfx.music('town');
   }
   let lastFloor = 1;
   const TORCH_MAX = 5, TORCH_MS = 24 * 60e3; // 5 tochas, enche em 2h
+  if (Eco.migrateWeapons()) save();
   if (G.torchReset !== 1) { G.torchReset = 1; G.tickets = TORCH_MAX; G.ticketAt = Date.now(); save(); } // recarga única pedida no teste
   const rarCanvas = rates => { const c = document.createElement('canvas'), n = 20; c.width = n * 3 + 1; c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#0b0807'; x.fillRect(0, 0, c.width, 4);
     const cells = rates.map(v => v > 0 ? Math.max(1, Math.round(v / 100 * n)) : 0); let sum = cells.reduce((a, b) => a + b, 0); while (sum > n) { const i = cells.indexOf(Math.max(...cells)); cells[i]--; sum--; } while (sum < n) { const i = cells.indexOf(Math.max(...cells)); cells[i]++; sum++; }

@@ -1071,7 +1071,7 @@ const Dungeon = (() => {
     if (phase === 'defeat' || (phase === 'done' && hero.hp <= 0)) { ctx.save(); ctx.translate(Math.round(hero.x), Math.round(hero.y - 4)); ctx.rotate(Math.PI / 2 * Math.min(1, phaseT / 14)); ctx.drawImage(img, -10, -21); ctx.restore(); return; }
     if (hero.inv > 0 && (tick >> 1) & 1 && hero.flash <= 0) ctx.globalAlpha = 0.5;
     const bob = hero.walk ? 0 : Math.round(Math.sin(tick / 20) * 0.6), lunge = hero.swing > hero.sw * 0.5 ? Math.round(Math.cos(hero.aim) * 1.5) : 0, squat = hero.dashT > 0 ? 2 : 0;
-    const type = st ? st.w.type : 'sword', ico = WEAPONS[type].ico, hx = Math.round(hero.x + lunge), hy = Math.round(hero.y - 25 + bob + squat);
+    const type = st ? st.w.type : 'sword', wk = st && !st.w.cursed ? 'w_' + type + '_' + st.w.rar : '', ico = wk && SP.rot[wk] ? wk : st && st.w.cursed && type === 'sword' ? 'icoEclipse' : WEAPONS[type].ico, hx = Math.round(hero.x + lunge), hy = Math.round(hero.y - 25 + bob + squat);
     const back = hero.wang < -1.9 || hero.wang > 1.6;
     if (back) drawWeapon(ctx, ico, hx + 6, hy + 13, hero.wang);
     ctx.drawImage(img, hx - 10, hy);

@@ -69,6 +69,31 @@ const WEAPONS = {
   crossbow: { n: 'Besta Rúnica', ico: 'icoCrossbow', skill: 'Virote Perfurante', sd: 'Um virote que atravessa a fila inteira e empurra os inimigos.', range: 120, cd: 40, mult: 1.5, crit: 0.08, scd: 420, col: '#55d8e3' },
   tome: { n: 'Grimório das Brasas', ico: 'icoTome', skill: 'Chuva de Brasas', sd: 'Brasas caem sobre até 4 inimigos e queimam a área.', range: 90, cd: 30, mult: 0.95, crit: 0.03, scd: 460, col: '#ff8a3d' }
 };
+// Catálogo: cada arma existe em UMA raridade só (chave tipo:raridade). Repetidas viram estrelas.
+// mat: materiais do ícone (metal, acabamento, madeira, gema, orbe) — cada arma tem visual próprio.
+const WCAT = {
+  'sword:common': { n: 'Espada de Ferro', mat: 'iron bronze dull' },
+  'dagger:common': { n: 'Adaga Gasta', mat: 'iron bronze dull darkwood' },
+  'bow:common': { n: 'Arco Curto', mat: 'palewood bronze dull' },
+  'staff:common': { n: 'Cajado de Galho', mat: 'palewood bronze moss' },
+  'spear:rare': { n: 'Lança da Guarda', mat: 'silver sapphire' },
+  'axe:rare': { n: 'Machado do Lenhador', mat: 'darkwood bronze' },
+  'crossbow:rare': { n: 'Besta de Caça', mat: 'darkwood bronze emerald' },
+  'hammer:rare': { n: 'Marreta de Pedra', mat: 'iron palewood dull' },
+  'tome:epic': { n: 'Grimório das Brasas', mat: '' },
+  'scythe:epic': { n: 'Foice do Coveiro', mat: 'dark black darkwood emerald' },
+  'dagger:epic': { n: 'Adagas Sombrias', mat: 'dark black amethyst' },
+  'crossbow:epic': { n: 'Besta Rúnica', mat: 'frost silver sapphire' },
+  'hammer:legend': { n: 'Martelo Titânico', mat: 'emerald' },
+  'bow:legend': { n: 'Arco das Valquírias', mat: 'palewood silver sapphire' },
+  'staff:legend': { n: 'Cajado Astral', mat: 'silver amethyst' },
+  'axe:legend': { n: 'Machado Berserker', mat: 'blood black' },
+  'sword:mythic': { n: 'Espada Solar', mat: 'gold' },
+  'spear:mythic': { n: 'Lança Dracônica', mat: 'blood' },
+  'scythe:mythic': { n: 'Foice Ceifadora', mat: 'void black amethyst voidorb' },
+  'tome:mythic': { n: 'Grimório Estelar', mat: 'silver amethyst voidorb' }
+};
+const wCat = key => WCAT[key] || null;
 const MERCS = {
   archer: { n: 'Arqueira do Musgo', spr: 'archer', role: 'Atiradora', skill: 'Saraivada', sd: '8 flechas no alvo mais forte.', cd: 60, mult: 0.5, scd: 540 },
   scout: { n: 'Batedora Rubra', spr: 'archerR', role: 'Rápida', skill: 'Rajada Tripla', sd: 'Tiros triplos por 4s.', cd: 34, mult: 0.32, scd: 480 },
@@ -199,6 +224,19 @@ const Eco = {
   power() { const s = this.heroStats(); const W = s.W; const dps = s.dmg * (1 + s.crit) * (26 / W.cd) * (W.cleave ? 1.3 : 1) * (W.aoe ? 1.3 : 1); return Math.round(dps * 2.1 + s.hp * 0.12 + this.mercDmg(s.m) * 1.4 * (60 / s.m.M.cd)); },
   // invocação
   rollRar(rates) { let r = Math.random() * 100; for (let i = 0; i < 5; i++) { if (r < rates[i]) return RARS[i]; r -= rates[i]; } return 'common'; },
+  rollWeapon(r) { const pool = Object.keys(WCAT).filter(k => k.endsWith(':' + r)); return pool[Math.floor(Math.random() * pool.length)]; },
+  // converte armas antigas (mesmo tipo em várias raridades) para o catálogo, somando as cópias como estrelas
+  migrateWeapons() {
+    let ch = 0;
+    for (const k of Object.keys(G.weapons)) {
+      if (WCAT[k]) continue; const r = k.split(':')[1] || 'common', pool = Object.keys(WCAT).filter(x => x.endsWith(':' + r));
+      const t = pool.find(x => !G.weapons[x]) || pool[0], o = G.weapons[k], d = G.weapons[t];
+      if (d) { d.n += o.n; d.lv = Math.max(d.lv || 1, o.lv || 1); d.st = Math.min(5, Math.floor((d.n - 1) / 2)); } else G.weapons[t] = { n: o.n, st: Math.min(5, Math.floor((o.n - 1) / 2)), lv: o.lv || 1 };
+      delete G.weapons[k]; if (G.equip === k) G.equip = t; ch++;
+    }
+    if (!Object.keys(G.weapons).length) G.weapons['sword:common'] = { n: 1, st: 0 };
+    return ch;
+  },
   addWeapon(key) { const w = G.weapons[key]; if (w) { w.n++; w.st = Math.min(5, Math.floor((w.n - 1) / 2)); return false; } G.weapons[key] = { n: 1, st: 0 }; return true; },
   addMerc(key) { const w = G.mercs[key]; if (w) { w.n++; w.st = Math.min(5, Math.floor((w.n - 1) / 2)); return false; } G.mercs[key] = { n: 1, st: 0 }; return true; },
   // drops

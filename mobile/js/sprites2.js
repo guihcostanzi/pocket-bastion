@@ -863,6 +863,23 @@ function rotSet(name, grip = [2, 10], steps = 24) {
   SP.rot[name] = out;
 }
 Object.keys(WGRIP).forEach(n => rotSet(n, WGRIP[n]));
+// materiais por letra da paleta WPal (metal W w m n · acabamento Y G g h · madeira B b d · gema R r q · orbe C c e)
+const WMAT = {
+  iron: { W: '#c9ccd4', w: '#8d93a1', m: '#5c6170', n: '#383b47' }, dark: { W: '#a99cc8', w: '#6e6391', m: '#483f66', n: '#2a2440' },
+  frost: { W: '#f0fdff', w: '#9af5ff', m: '#36b8d8', n: '#155f7a' }, gold: { W: '#fff7c8', w: '#fff2a8', m: '#f6cf4a', n: '#c48a1c' },
+  blood: { W: '#ffc2b3', w: '#ff7a63', m: '#d0303f', n: '#6e1424' }, void: { W: '#f1d6ff', w: '#c58cf0', m: '#7b3cc4', n: '#3c1470' },
+  bronze: { Y: '#efcf9c', G: '#c4935e', g: '#8f6036', h: '#5a3a1e' }, silver: { Y: '#ffffff', G: '#dfe4ee', g: '#9ea7bb', h: '#5d657a' },
+  black: { Y: '#8a7c9c', G: '#55496a', g: '#372e46', h: '#1f1828' },
+  darkwood: { B: '#6e4a36', b: '#4a3022', d: '#2a1a10' }, palewood: { B: '#dcbc8c', b: '#a9875a', d: '#6a5232' },
+  dull: { R: '#b0b8c8', r: '#727b92', q: '#40465a' }, sapphire: { R: '#9af5ff', r: '#36b8d8', q: '#155f7a' }, amethyst: { R: '#e6b3ff', r: '#a052e0', q: '#521f8f' },
+  emerald: { R: '#b6f27a', r: '#56b03c', q: '#245c1f' }, moss: { C: '#c8f59a', c: '#6cbf4a', e: '#2f6e26' }, voidorb: { C: '#f1d6ff', c: '#b06ef0', e: '#4a1a8a' }
+};
+function weaponIcon(key) {
+  const base = WEAPONS[key.split(':')[0]].ico, map = {};
+  (WCAT[key].mat || '').split(/\s+/).filter(Boolean).forEach(m => { const M = WMAT[m]; for (const l in M) map[WPal[l]] = M[l]; });
+  const name = 'w_' + key.replace(':', '_'); SP[name] = recolor(SP[base], map); rotSet(name, WGRIP[base]); return name;
+}
+Object.keys(WCAT).forEach(weaponIcon);
 // desenha a arma com ângulo (rad, 0 = direita) com pivô em (x,y)
 function drawWeapon(ctx, name, x, y, ang) {
   const set = SP.rot[name]; if (!set) return; const n = set.length;
