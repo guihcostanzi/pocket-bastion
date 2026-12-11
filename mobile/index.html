@@ -46,12 +46,12 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 /* HUD de recursos */
 .hud{position:absolute;left:0;right:0;top:0;padding:calc(14px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:10px;align-items:center;pointer-events:none;
   background:linear-gradient(#000c,#0000)}
-.res{display:flex;align-items:center;gap:5px;background:#0d0a12e6;border:2px solid #2c2230;border-radius:20px;padding:3px 10px 3px 5px;font-weight:600;font-size:15px;pointer-events:auto;white-space:nowrap}
+.res{display:flex;align-items:center;gap:5px;background:linear-gradient(#f6cf4a,#f6cf4a) left 2px top 2px/2px 2px no-repeat,linear-gradient(#f6cf4a,#f6cf4a) right 2px top 2px/2px 2px no-repeat,linear-gradient(#a86d14,#a86d14) left 2px bottom 2px/2px 2px no-repeat,linear-gradient(#a86d14,#a86d14) right 2px bottom 2px/2px 2px no-repeat,linear-gradient(#33273a,#211a27 55%,#18121c);border:2px solid #7a5a3a;border-radius:3px;box-shadow:0 0 0 2px #0b0810,inset 0 1px 0 #b08454,inset 0 -1px 0 #3e2c1e,0 3px 8px #0007;padding:3px 11px 3px 8px;font-weight:600;font-size:15px;pointer-events:auto;white-space:nowrap}
 .res canvas{width:18px;height:18px}
 .res small{color:#9be37c;font-size:12px;font-weight:500}
 .res.gold b{color:var(--gold)}.res.cry b{color:#8ff2f2}.res.sh b{color:#7ae495}
 .hud .sp{flex:1}
-.res.cfg{padding:3px 5px;font:inherit;color:inherit;cursor:pointer}
+.res.cfg{padding:3px 7px;font:inherit;color:inherit;cursor:pointer}
 .res.cfg canvas{width:22px;height:22px}
 .res.cfg:active{transform:translateY(1px)}
 .cfgrow{display:flex;align-items:center;gap:10px;margin-top:14px}
@@ -196,11 +196,10 @@ svg.up{width:12px;height:12px;flex:none}
 @media (prefers-reduced-motion:reduce){.sk.ready,.card.feat{animation:none}}
 
 /* molduras de pixel com bordas irregulares (geradas em canvas) */
-.fr-stone,.chip,.res{border:10px solid transparent;border-image:var(--fr-stone) 5 fill / 10px round;background:none!important;border-radius:0!important;image-rendering:pixelated}
+.fr-stone,.chip{border:10px solid transparent;border-image:var(--fr-stone) 5 fill / 10px round;background:none!important;border-radius:0!important;image-rendering:pixelated}
 .fr-wood,.tabbar,.sheet,.mpanel,.hpanel,.spanel{border:12px solid transparent;border-image:var(--fr-wood) 6 fill / 12px round;border-radius:0!important;image-rendering:pixelated}
 .fr-moss,.party,.floorcard{border:10px solid transparent;border-image:var(--fr-moss) 5 fill / 10px round;background:none!important;border-radius:0!important;image-rendering:pixelated}
 .chip{padding:0 4px 1px;margin:-4px}
-.res{padding:0 6px 0 2px;margin:-5px -3px}
 .tabbar{background:none;box-shadow:none;padding:2px}
 .sheet{background:none;box-shadow:none;padding:14px 16px calc(18px + env(safe-area-inset-bottom));bottom:-6px;left:-4px;right:-4px}
 .mpanel,.hpanel,.spanel{background:none;box-shadow:none;border-top-width:12px}

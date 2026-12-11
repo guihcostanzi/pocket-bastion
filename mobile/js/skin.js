@@ -164,7 +164,7 @@ const Skin = (() => {
   // ---------- quem recebe pele ----------
   const RULES = [
     ['.sheet,.mpanel,.hpanel,.spanel,.lvpanel,.dres-in', () => 'panel'],
-    ['.chip,.res,.stag', () => 'stone'],
+    ['.chip,.stag', () => 'stone'],
     ['.party,.floorcard', () => 'moss'],
     ['.btn', el => 'btn:' + (el.id === 'autoAtk' ? (el.getAttribute('aria-pressed') === 'true' ? 'g' : 'dk') : (['g', 'v', 'dk', 'r'].find(c => el.classList.contains(c)) || 'gold'))],
     ['.sk', el => el.classList.contains('atk') ? 'ring:gold' : 'ring'],
