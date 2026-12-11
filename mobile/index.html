@@ -278,12 +278,22 @@ body:has(.sheet.on) .editlook{visibility:hidden}
 .lvscroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain}
 .lvscroll::-webkit-scrollbar{display:none}
 #lvspace{position:relative}
-.lvn{position:absolute;transform:translate(-50%,-50%);min-width:56px;height:52px;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:18px/1 var(--px);color:#fff1c9;text-shadow:2px 0 #140c10,-2px 0 #140c10,0 2px #140c10,0 -2px #140c10,2px 2px #140c10}
-.lvn i{display:flex;gap:1px;margin-top:1px}.lvn i b{width:5px;height:5px;background:#3a3040;box-shadow:0 0 0 1px #140c10}.lvn i b.on{background:#f6cf4a}
-.lvn.lock{color:#4a4252;text-shadow:1px 1px #000}
-.lvn.boss{font-size:21px;color:#ffd9a0}
-.lvn.lock.boss{color:#5a2a30}
-.lvn.cur{color:#ffe98f}
+.lvn{position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;font:20px/1 var(--px);color:#fff1c9}
+.lvn .sh{position:relative;width:36px;height:40px;display:grid;place-items:center;padding-bottom:6px;box-sizing:border-box;clip-path:polygon(0 0,100% 0,100% 58%,50% 100%,0 58%);background:#0b0810}
+.lvn .sh::before{content:'';position:absolute;inset:2px;clip-path:polygon(0 0,100% 0,100% 58%,50% 100%,0 58%);background:linear-gradient(#b08454,#7a5a3a 40%,#4e3826)}
+.lvn .sh::after{content:'';position:absolute;inset:5px;clip-path:polygon(0 0,100% 0,100% 58%,50% 100%,0 58%);background:linear-gradient(#3a2e42,#211a27)}
+.lvn .sh>*{position:relative;z-index:1}
+.lvn .num{font-weight:400;text-shadow:2px 0 #140c10,-2px 0 #140c10,0 2px #140c10,0 -2px #140c10}
+.lvn canvas{image-rendering:pixelated}
+.lvn canvas[data-ico=icoLock]{display:none;width:16px;height:16px}
+.lvn.lock .num{display:none}.lvn.lock canvas[data-ico=icoLock]{display:block}
+.lvn i{display:flex;gap:1px;min-height:10px}.lvn i canvas{width:10px;height:10px}
+.lvn.cur{animation:lvglow 1.4s infinite}@keyframes lvglow{50%{filter:drop-shadow(0 0 6px #f6cf4acc)}}
+.lvn.cur .sh::before{background:linear-gradient(#fff1a8,#f6cf4a 40%,#a86d14)}.lvn.cur .num{color:#ffe98f}
+.lvn.lock .sh::before{background:linear-gradient(#5a5464,#3a3542)}.lvn.lock .sh::after{background:#18141c}
+.lvn.boss .sh{width:42px;height:46px}.lvn.boss .sh::after{background:linear-gradient(#6a1f24,#3a0f14)}.lvn.boss .num{color:#ffd9a0}
+.lvn.lock.boss .sh::after{background:linear-gradient(#2a1418,#160a0c)}
+.lvn .sk{position:absolute;top:-9px;left:50%;transform:translateX(-50%);z-index:2;width:16px;height:16px}
 .lvband{position:absolute;left:0;right:0;transform:translateY(-50%);text-align:center;pointer-events:none;font:20px/1 var(--tt);color:#e8d9bf;text-shadow:2px 2px 0 #0b0810,0 0 8px #000}
 .lvband small{display:block;font:12px/1.2 var(--px);color:#a89a8a;letter-spacing:.06em}
 .lvband.lock{color:#3e3646}.lvband.lock small{color:#352e3c}

@@ -647,13 +647,13 @@
     lvBuilt = true; let h = `<div class="lvtitle" style="top:calc(var(--s) * 42px)"><h2>A Dungeon</h2><p>100 andares · 10 chefes</p></div>
       <button class="btn g lvdesc" id="lvdesc" style="top:calc(var(--s) * 222px)">Descer<small id="lvdescT"></small></button>`;
     BIOMES.forEach((B, b) => { h += `<div class="lvband" data-b="${b}" style="top:calc(var(--s) * ${Levels.bandY(b) + 23}px)">${B.n}<small>${ROMAN[b]} · andares ${b * 10 + 1}–${b * 10 + 10}</small></div>`; });
-    Levels.nodes.forEach((n, i) => { const lx = n.x - n.side * (n.boss ? 32 : 26); h += `<button class="lvn${n.boss ? ' boss' : ''}" data-n="${i + 1}" style="left:calc(var(--s) * ${lx}px);top:calc(var(--s) * ${n.y}px)" aria-label="Andar ${i + 1}"><span>${i + 1}</span><i></i></button>`; });
-    lvsp.innerHTML = h; lvLayout();
+    Levels.nodes.forEach((n, i) => { const lx = n.x - n.side * (n.boss ? 32 : 26); h += `<button class="lvn${n.boss ? ' boss' : ''}" data-n="${i + 1}" style="left:calc(var(--s) * ${lx}px);top:calc(var(--s) * ${n.y}px)" aria-label="Andar ${i + 1}">${n.boss ? `<canvas class="sk" data-ico="icoSkull"></canvas>` : ''}<span class="sh"><b class="num">${i + 1}</b>${ih('icoLock')}</span><i></i></button>`; });
+    lvsp.innerHTML = h; paintAll(lvsp); lvLayout();
   }
   function lvLayout() { lvsp.style.setProperty('--s', scale); lvsp.style.height = (Levels.H * scale) + 'px'; }
   function refreshLv() {
     const un = G.floors.unlocked;
-    $$('#lvspace .lvn').forEach(b => { const id = +b.dataset.n, i = id - 1, st = G.floors.stars[i]; b.classList.toggle('lock', id > un); b.classList.toggle('cur', id === un); b.querySelector('i').innerHTML = id <= un && G.floors.clears[i] ? [0, 1, 2].map(k => `<b class="${k < st ? 'on' : ''}"></b>`).join('') : ''; });
+    $$('#lvspace .lvn').forEach(b => { const id = +b.dataset.n, i = id - 1, st = G.floors.stars[i]; b.classList.toggle('lock', id > un); b.classList.toggle('cur', id === un); const sg = id <= un && G.floors.clears[i] ? 's' + st : ''; if (b.dataset.sg !== sg) { b.dataset.sg = sg; b.querySelector('i').innerHTML = sg ? [0, 1, 2].map(k => ih(k < st ? 'star' : 'starE')).join('') : ''; paintAll(b.querySelector('i')); } });
     $$('#lvspace .lvband').forEach(e => e.classList.toggle('lock', +e.dataset.b * 10 + 1 > un));
     $('#lvdescT').textContent = `Andar ${un} · tochas ${G.tickets}/${TORCH_MAX}`;
     renderLvPanel();
